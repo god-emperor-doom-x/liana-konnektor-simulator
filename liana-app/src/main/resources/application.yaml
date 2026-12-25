@@ -92,7 +92,7 @@ liana:
     password: "33ee§§EE"
 
   # TLS of the Konnektor interface (LIANA-58, TAB_KON_506-01): HTTPS port next to HTTP 8080 (ANCL_TLS_MANDATORY Disabled).
-  # TLS 1.2 per gemSpec_Krypt, server identity ID.AK.AUT from infrastructure.konnektor.gsmc-k; no TSL or OCSP check.
+  # TLS 1.3 preferred with TLS 1.2 fallback; server identity ID.AK.AUT from infrastructure.konnektor.gsmc-k; no TSL or OCSP check.
   tls:
     port: 8443
     # url: https://liana:8443             # EndpointTLS in connector.sds, as clients reach LIANA; without a value from the request (liana.endpoints)
