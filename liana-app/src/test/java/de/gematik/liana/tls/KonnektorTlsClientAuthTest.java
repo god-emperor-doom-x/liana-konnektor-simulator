@@ -61,13 +61,15 @@ class KonnektorTlsClientAuthTest {
   @DisplayName(
       "TIP1-A_4516: Clientsystem mit Zertifikat aus ANCL_CCERT_LIST ruft connector.sds und SOAP über TLS auf")
   void accepted() throws Exception {
-    TlsProbe probe = TlsProbe.bc().clientCertificate(CLIENTS.resolve("cs1-bp256.p12"));
+    TlsProbe probe =
+        TlsProbe.bc().protocols("TLSv1.3").clientCertificate(CLIENTS.resolve("cs1-bp256.p12"));
     TlsProbe.Result sds = probe.get(tls.port(), "/connector.sds");
     assertEquals(200, sds.status());
     assertEquals("true", new XmlPath(sds.body()).getString("ConnectorServices.ClientAutMandatory"));
     assertEquals(
         200,
         TlsProbe.bc()
+            .protocols("TLSv1.3")
             .clientCertificate(CLIENTS.resolve("cs1-p256.p12"))
             .soap(
                 tls.port(),
@@ -81,11 +83,14 @@ class KonnektorTlsClientAuthTest {
   @DisplayName(
       "TIP1-A_4516: ohne Client-Zertifikat oder mit fremdem Zertifikat lehnt LIANA den Verbindungsaufbau ab")
   void rejected() {
-    assertThrows(IOException.class, () -> TlsProbe.bc().get(tls.port(), "/connector.sds"));
+    assertThrows(
+        IOException.class,
+        () -> TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds"));
     assertThrows(
         IOException.class,
         () ->
             TlsProbe.bc()
+                .protocols("TLSv1.3")
                 .clientCertificate(Path.of("support/pki/server/ak-aut-p256.p12"))
                 .get(tls.port(), "/connector.sds"));
   }

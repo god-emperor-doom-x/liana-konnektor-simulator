@@ -34,6 +34,7 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
@@ -98,21 +99,39 @@ public final class KonnektorTls {
     "rsa_pkcs1_sha512"
   };
 
+  private record ListenerPolicy(
+      List<String> protocols, List<String> ciphers, List<String> groups) {}
+
+  private static final ListenerPolicy LEGACY_LISTENER =
+      new ListenerPolicy(List.of(PROTOCOL), CIPHER_SUITES, List.of(NAMED_GROUPS));
+
+  private static final ListenerPolicy TLS13_LISTENER =
+      new ListenerPolicy(
+          List.of("TLSv1.3", PROTOCOL),
+          Stream.concat(
+                  Stream.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"),
+                  CIPHER_SUITES.stream())
+              .toList(),
+          Stream.concat(
+                  Stream.of(NAMED_GROUPS),
+                  Stream.of("brainpoolP256r1tls13", "brainpoolP384r1tls13"))
+              .toList());
+
   private KonnektorTls() {}
 
   /** TLS version of the Konnektor interface, for the admin API (LIANA-149). */
   public static String protocol() {
-    return PROTOCOL;
+    return TLS13_LISTENER.protocols().getFirst();
   }
 
   /** Offered cipher suites in order of preference, for the admin API (LIANA-149). */
   public static List<String> cipherSuites() {
-    return CIPHER_SUITES;
+    return TLS13_LISTENER.ciphers();
   }
 
   /** Offered curves (named groups), for the admin API (LIANA-149). */
   public static List<String> namedGroups() {
-    return List.of(NAMED_GROUPS);
+    return TLS13_LISTENER.groups();
   }
 
   /**
@@ -124,7 +143,8 @@ public final class KonnektorTls {
       throws GeneralSecurityException {
     return serverOptions(
         (X509KeyManager) identity.keyManagerFactory().getKeyManagers()[0],
-        clients == null ? null : new ClientAuthentication(() -> true, clients));
+        clients == null ? null : new ClientAuthentication(() -> true, clients),
+        LEGACY_LISTENER);
   }
 
   /**
@@ -141,13 +161,18 @@ public final class KonnektorTls {
    */
   public static HttpServerOptions serverOptions(
       X509KeyManager keyManager, ClientAuthentication clients) {
+    return serverOptions(keyManager, clients, TLS13_LISTENER);
+  }
+
+  private static HttpServerOptions serverOptions(
+      X509KeyManager keyManager, ClientAuthentication clients, ListenerPolicy policy) {
     HttpServerOptions options =
         new HttpServerOptions()
             .setSsl(true)
-            .setEnabledSecureTransportProtocols(Set.of(PROTOCOL))
+            .setEnabledSecureTransportProtocols(Set.copyOf(policy.protocols()))
             .setKeyCertOptions(KeyCertOptions.wrap(keyManager))
-            .setSslEngineOptions(new EngineOptions(clients));
-    CIPHER_SUITES.forEach(options::addEnabledCipherSuite);
+            .setSslEngineOptions(new EngineOptions(clients, policy));
+    policy.ciphers().forEach(options::addEnabledCipherSuite);
     return options;
   }
 
@@ -156,18 +181,21 @@ public final class KonnektorTls {
 
     private final ClientAuthentication clients;
 
-    EngineOptions(ClientAuthentication clients) {
+    private final ListenerPolicy policy;
+
+    EngineOptions(ClientAuthentication clients, ListenerPolicy policy) {
       this.clients = clients;
+      this.policy = policy;
     }
 
     @Override
     public JdkSSLEngineOptions copy() {
-      return new EngineOptions(clients);
+      return new EngineOptions(clients, policy);
     }
 
     @Override
     public SslContextFactory sslContextFactory() {
-      return new Factory(clients);
+      return new Factory(clients, policy);
     }
   }
 
@@ -176,8 +204,11 @@ public final class KonnektorTls {
     private final ClientAuthentication clients;
     private KeyManagerFactory keyManagers;
 
-    Factory(ClientAuthentication clients) {
+    private final ListenerPolicy policy;
+
+    Factory(ClientAuthentication clients, ListenerPolicy policy) {
       this.clients = clients;
+      this.policy = policy;
     }
 
     @Override
@@ -189,7 +220,8 @@ public final class KonnektorTls {
     @Override
     public SslContext create() throws SSLException {
       try {
-        SSLContext context = SSLContext.getInstance(PROTOCOL, CryptoProviders.tls());
+        SSLContext context =
+            SSLContext.getInstance(policy.protocols().getFirst(), CryptoProviders.tls());
         context.init(
             keyManagers.getKeyManagers(),
             clients == null ? null : new TrustManager[] {clients.trust()},
@@ -198,18 +230,18 @@ public final class KonnektorTls {
             new JdkSslContext(
                 context,
                 false,
-                CIPHER_SUITES,
+                policy.ciphers(),
                 IdentityCipherSuiteFilter.INSTANCE,
                 ApplicationProtocolConfig.DISABLED,
                 ClientAuth.NONE,
-                new String[] {PROTOCOL},
+                policy.protocols().toArray(String[]::new),
                 false);
         return new DelegatingSslContext(netty) {
           @Override
           protected void initEngine(SSLEngine engine) {
             BCSSLEngine bc = (BCSSLEngine) engine;
             BCSSLParameters parameters = bc.getParameters();
-            parameters.setNamedGroups(NAMED_GROUPS);
+            parameters.setNamedGroups(policy.groups().toArray(String[]::new));
             parameters.setSignatureSchemes(SIGNATURE_SCHEMES);
             parameters.setNeedClientAuth(clients != null && clients.required().getAsBoolean());
             bc.setParameters(parameters);
