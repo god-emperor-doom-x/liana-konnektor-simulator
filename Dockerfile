@@ -62,7 +62,7 @@ ENV LIANA_PKI_TSL=/opt/liana/pki/ECC-RSA_TSL-ref.xml \
 # Konnektor TLS (LIANA-58): ID.AK.AUT and ANCL_CCERT_LIST from the test PKI, without the CA key
 COPY --chown=1001:root support/pki/server/ak-aut-p256.p12 support/pki/server/ak-aut-bp256.p12 support/pki/server/ak-aut-rsa.p12 support/pki/server/sak-aut-bp256.p12 /opt/liana/pki/server/
 COPY --chown=1001:root support/pki/clients/cs1-p256.pem support/pki/clients/cs1-bp256.pem /opt/liana/pki/clients/
-ENV LIANA_INFRASTRUCTURE_KONNEKTOR_GSMC_K_AK_AUT=/opt/liana/pki/server/ak-aut-bp256.p12 \
+ENV LIANA_INFRASTRUCTURE_KONNEKTOR_GSMC_K_AK_AUT=/opt/liana/pki/server/ak-aut-p256.p12 \
     LIANA_INFRASTRUCTURE_KONNEKTOR_GSMC_K_AK_AUT_RSA=/opt/liana/pki/server/ak-aut-rsa.p12 \
     LIANA_INFRASTRUCTURE_KONNEKTOR_GSMC_K_SAK_AUT=/opt/liana/pki/server/sak-aut-bp256.p12 \
     LIANA_TLS_CLIENT_CERTS=/opt/liana/pki/clients/cs1-p256.pem,/opt/liana/pki/clients/cs1-bp256.pem
