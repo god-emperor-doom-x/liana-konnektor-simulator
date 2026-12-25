@@ -231,7 +231,7 @@ class AdminViewsTest {
   @Test
   @DisplayName(
       "TAB_KON_506-01 / A_17124-03: GET /admin/tls mit ANCL_DVD_OPEN, TLS_USE_ECC_FOR_CS, Software-Schlüssel, "
-          + "TLS 1.2, Cipher-Suites und Kurven mit brainpoolP256r1")
+          + "TLS 1.3 bevorzugt, Cipher-Suites und Kurven für beide TLS-Versionen")
   void tls() {
     admin()
         .get("/admin/tls")
@@ -240,13 +240,11 @@ class AdminViewsTest {
         .body("dvdOpen", notNullValue())
         .body("eccForClientSystems", notNullValue())
         .body("serverSoftwareKey", equalTo(false))
-        .body("protocol", equalTo("TLSv1.2"))
+        .body("protocol", equalTo("TLSv1.3"))
         .body(
             "cipherSuites",
-            hasItems(
-                "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
-                "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"))
-        .body("namedGroups", hasItems("brainpoolP256r1", "secp256r1"));
+            hasItems("TLS_AES_128_GCM_SHA256", "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"))
+        .body("namedGroups", hasItems("brainpoolP256r1tls13", "brainpoolP256r1", "secp256r1"));
   }
 
   @Test
