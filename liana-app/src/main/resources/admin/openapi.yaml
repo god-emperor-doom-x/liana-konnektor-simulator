@@ -877,7 +877,7 @@ components:
         dvdOpen: { type: boolean, description: ANCL_DVD_OPEN }
         eccForClientSystems: { type: boolean, description: TLS_USE_ECC_FOR_CS }
         serverSoftwareKey: { type: boolean, description: Software-Schlüssel statt gSMC-K als Serveridentität }
-        protocol: { type: string, example: TLSv1.2 }
+        protocol: { type: string, description: Bevorzugte TLS-Version, example: TLSv1.3 }
         cipherSuites:
           type: array
           items: { type: string }
