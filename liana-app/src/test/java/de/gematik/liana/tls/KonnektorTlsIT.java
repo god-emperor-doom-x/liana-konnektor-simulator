@@ -67,17 +67,20 @@ class KonnektorTlsIT {
 
   @Test
   @DisplayName(
-      "GS-A_5345-04 TIP1-A_4516: connector.sds über TLS 1.2, ECDHE brainpoolP256r1, ID.AK.AUT bp256, CS1-Zertifikat")
+      "GS-A_5345-04 TIP1-A_4516: connector.sds über TLS 1.3, ECDHE brainpoolP256r1tls13, ID.AK.AUT bp256, CS1-Zertifikat")
   void brainpoolMutualTls() throws Exception {
     TlsProbe.Result result =
         TlsProbe.bc()
-            .namedGroups("brainpoolP256r1")
+            .protocols("TLSv1.3")
+            .namedGroups("brainpoolP256r1tls13")
             .clientCertificate(Path.of("support/pki/clients/cs1-bp256.p12"))
             .get(TestPorts.TLS, "/connector.sds");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
     assertTrue(
         result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT bp256"));
-    assertThrows(IOException.class, () -> TlsProbe.bc().get(TestPorts.TLS, "/connector.sds"));
+    assertThrows(
+        IOException.class,
+        () -> TlsProbe.bc().protocols("TLSv1.3").get(TestPorts.TLS, "/connector.sds"));
   }
 }

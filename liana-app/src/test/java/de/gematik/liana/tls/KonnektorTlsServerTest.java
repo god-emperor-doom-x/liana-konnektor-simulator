@@ -25,9 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.gematik.liana.TlsProbe;
+import de.gematik.liana.crypto.TlsIdentity;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.xml.XmlPath;
 import jakarta.inject.Inject;
+import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -53,14 +56,20 @@ public class KonnektorTlsServerTest {
   @Inject KonnektorTlsServer tls;
 
   @Test
-  @DisplayName(
-      "TIP1-A_4514-01: connector.sds über TLS 1.2, Server authentisiert sich mit ID.AK.AUT")
+  @DisplayName("TIP1-A_4514-01: connector.sds bevorzugt TLS 1.3 mit dem vorhandenen ID.AK.AUT")
   void serviceDirectory() throws Exception {
-    TlsProbe.Result result = TlsProbe.bc().get(tls.port(), "/connector.sds");
+    TlsProbe.Result result =
+        TlsProbe.jdk().protocols("TLSv1.3", "TLSv1.2").get(tls.port(), "/connector.sds");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
     assertTrue(
-        result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT p256"));
+        List.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384")
+            .contains(result.session().getCipherSuite()),
+        result.session().getCipherSuite());
+    assertEquals(
+        TlsIdentity.load(Path.of("support/pki/server/ak-aut-p256.p12"), TlsProbe.PASSWORD)
+            .certificate(),
+        result.serverCertificate());
     XmlPath sds = new XmlPath(result.body());
     assertEquals("false", sds.getString("ConnectorServices.ClientAutMandatory"));
     assertTrue(
@@ -72,10 +81,20 @@ public class KonnektorTlsServerTest {
   }
 
   @Test
+  @DisplayName("TLS-1.2-Clientsysteme erreichen weiterhin die Konnektorschnittstelle")
+  void tls12Compatibility() throws Exception {
+    TlsProbe.Result result = TlsProbe.bc().protocols("TLSv1.2").get(tls.port(), "/connector.sds");
+    assertEquals(200, result.status());
+    assertEquals("TLSv1.2", result.session().getProtocol());
+  }
+
+  @Test
   @DisplayName("TIP1-A_4514-01: SOAP-Basisdienst (EventService GetCards) über TLS wie über HTTP")
   void soapOverTls() throws Exception {
     TlsProbe.Result result =
-        TlsProbe.bc().soap(tls.port(), "/ws/EventService", GET_CARDS_ACTION, GET_CARDS);
+        TlsProbe.bc()
+            .protocols("TLSv1.3")
+            .soap(tls.port(), "/ws/EventService", GET_CARDS_ACTION, GET_CARDS);
     assertEquals(200, result.status(), result.response());
     String overHttp =
         given()
