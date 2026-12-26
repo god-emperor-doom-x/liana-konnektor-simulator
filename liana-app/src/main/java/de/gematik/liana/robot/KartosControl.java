@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.net.ssl.SSLParameters;
 
 /**
  * Client of the control interface of {@code kartos terminal} ({@code /api/v1}, OpenAPI {@code
@@ -45,7 +46,11 @@ final class KartosControl {
 
   private final URI base;
   private final ObjectMapper json;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+  private final HttpClient http =
+      HttpClient.newBuilder()
+          .connectTimeout(TIMEOUT)
+          .sslParameters(new SSLParameters(null, new String[] {"TLSv1.3"}))
+          .build();
 
   @SuppressWarnings("java:S5852") // trailing slashes of a configured URL
   KartosControl(URI control, ObjectMapper json) {
