@@ -135,7 +135,6 @@ public final class OnlineTsl {
   static byte[] fetch(URI url, Duration timeout, Traffic traffic) throws IOException {
     HttpClient http =
         HttpClient.newBuilder()
-            .sslParameters(new javax.net.ssl.SSLParameters(null, new String[] {"TLSv1.3"}))
             .connectTimeout(timeout)
             .sslContext(jdkTls())
             .followRedirects(HttpClient.Redirect.NORMAL)
