@@ -279,7 +279,7 @@ class SicctPairingKartosIT {
   @Test
   @Order(6)
   @DisplayName(
-      "TUC_KON_050 Schritt 3 (aus KtTlsKartosIT, LIANA-125): TLS 1.2 mit ID.SAK.AUT, ECDHE-ECDSA auf "
+      "TUC_KON_050 Schritt 3 (aus KtTlsKartosIT, LIANA-125): TLS 1.3 mit ID.SAK.AUT, ECDHE auf "
           + "brainpoolP256r1, C.SMKT.AUT der gsmckt-valid gegen die TSL geprüft")
   void tlsZumKt() throws Exception {
     var tls =
@@ -290,7 +290,7 @@ class SicctPairingKartosIT {
     try (SSLSocket socket = tls.connect("127.0.0.1", Kartos.kt.port(), WAIT)) {
       assertEquals("TLSv1.3", socket.getSession().getProtocol());
       assertTrue(
-          socket.getSession().getCipherSuite().startsWith("TLS_ECDHE_ECDSA_WITH_AES_"),
+          socket.getSession().getCipherSuite().startsWith("TLS_AES_"),
           socket.getSession().getCipherSuite());
       assertTrue(socket.getSession().getPeerPrincipal().getName().contains("80276883110000148887"));
     }
