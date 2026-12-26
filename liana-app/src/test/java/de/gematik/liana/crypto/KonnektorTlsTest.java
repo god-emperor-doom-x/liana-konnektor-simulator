@@ -90,7 +90,7 @@ class KonnektorTlsTest {
 
   @Test
   @DisplayName(
-      "TIP1-A_4514-01 GS-A_4384-03: ID.AK.AUT P-256, TLS 1.2, ECDHE-ECDSA mit AES-GCM, Kette mit Komp-CA")
+      "TIP1-A_4514-01 GS-A_4384-03: ID.AK.AUT P-256, TLS 1.3 mit AES-GCM, Kette mit Komp-CA")
   void p256() throws Exception {
     int port = start("ak-aut-p256.p12", false);
     TlsProbe.Result result = TlsProbe.bc().get(port, "/");
@@ -118,7 +118,7 @@ class KonnektorTlsTest {
   @DisplayName("GS-A_5345-04: ECDHE über brainpoolP384r1, P-256 und P-384")
   void namedGroups() throws Exception {
     int port = start("ak-aut-p256.p12", false);
-    for (String group : List.of("brainpoolP384r1", "secp256r1", "secp384r1")) {
+    for (String group : List.of("brainpoolP384r1tls13", "secp256r1", "secp384r1")) {
       assertEquals(200, TlsProbe.bc().namedGroups(group).get(port, "/").status(), group);
     }
   }
@@ -133,7 +133,7 @@ class KonnektorTlsTest {
 
   @Test
   @DisplayName(
-      "GS-A_4385, A_18467: nur TLS 1.2, kein TLS 1.3 (TLS 1.1 und 1.0 bieten schon die Clients nicht mehr an)")
+      "A_18467: nur TLS 1.3, kein TLS 1.2 (TLS 1.1 und 1.0 bieten schon die Clients nicht mehr an)")
   void protocols() throws Exception {
     int port = start("ak-aut-p256.p12", false);
     assertThrows(IOException.class, () -> TlsProbe.bc().protocols("TLSv1.2").get(port, "/"));

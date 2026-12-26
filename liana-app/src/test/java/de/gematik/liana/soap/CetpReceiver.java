@@ -75,7 +75,7 @@ final class CetpReceiver implements AutoCloseable {
     }
     KeyManagerFactory kmf = KeyManagerFactory.getInstance("SunX509", "SunJSSE");
     kmf.init(keys, "liana".toCharArray());
-    SSLContext context = SSLContext.getInstance("TLSv1.2", "SunJSSE");
+    SSLContext context = SSLContext.getInstance("TLSv1.3", "SunJSSE");
     context.init(
         kmf.getKeyManagers(),
         new TrustManager[] {
@@ -98,6 +98,7 @@ final class CetpReceiver implements AutoCloseable {
             context
                 .getServerSocketFactory()
                 .createServerSocket(0, 10, InetAddress.getLoopbackAddress());
+    server.setEnabledProtocols(new String[] {"TLSv1.3"});
     server.setWantClientAuth(true);
     return new CetpReceiver(server);
   }

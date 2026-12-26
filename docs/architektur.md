@@ -52,8 +52,8 @@ flowchart LR
     KMS["kms.KmsServer<br/>mount: /rest/mgmt (LIANA-146), /j_security_check,<br/>/administration/* (LIANA-96), /api/* (LIANA-97),<br/>/api/* auch am Router der Konnektor-Schnittstelle<br/>(nur TLS, Profil RISE, sonst 404), eigener HTTPS-Listener<br/>nur mit liana.kms.port (8500, 9443)<br/>Profil ohne KMS → 501 (decision-12)"]
     TLSS["tls.KonnektorTlsServer<br/>:8443 eigener Vert.x-HTTPS-Server<br/>mit dem Quarkus-Router (gleiche Dienste wie :8080)<br/>Identität und Client-Auth je Handshake (LIANA-65),<br/>restart() beim KMS-Neustart"]
     GUARD["tls.PlainHttpGuard<br/>:8080 ANCL_TLS_MANDATORY → 403,<br/>connector.sds bei ANCL_DVD_OPEN (TIP1-A_4515)"]
-    KTTLS["crypto.KtTls · SmktCertificateCheck<br/>TLS-Client zum KT: BCJSSE, TLS 1.2,<br/>ECDHE-ECDSA AES-GCM, ID.SAK.AUT;<br/>C.SMKT.AUT nach TUC_KON_037 (oid_smkt_aut,<br/>serverAuth, Aussteller aus der TSL)"]
-    KTLS["crypto.KonnektorTls · TlsIdentity · ClientCertificateList<br/>BCJSSE an BC, nur TLS 1.2, ECDHE P-256/P-384/bp256/bp384,<br/>ECDSA/RSA AES-GCM/CBC, ohne SHA-1;<br/>Client-Zertifikat ∈ ANCL_CCERT_LIST, nicht abgelaufen"]
+    KTTLS["crypto.KtTls · SmktCertificateCheck<br/>TLS-Client zum KT: BCJSSE, TLS 1.3,<br/>AES-GCM, ID.SAK.AUT;<br/>C.SMKT.AUT nach TUC_KON_037 (oid_smkt_aut,<br/>serverAuth, Aussteller aus der TSL)"]
+    KTLS["crypto.KonnektorTls · TlsIdentity · ClientCertificateList<br/>BCJSSE an BC, nur TLS 1.3, ECDHE P-256/P-384/bp256/bp384,<br/>ECDSA/RSA, AES-GCM, ohne SHA-1;<br/>Client-Zertifikat ∈ ANCL_CCERT_LIST, nicht abgelaufen"]
     TLSRT["crypto.ServerIdentities · ClientCertificates · TlsKeys<br/>ID.AK.AUT ECC/RSA (TLS_USE_ECC_FOR_CS) oder Software-<br/>Serverzertifikat; ANCL_CCERT_LIST je Clientsystem;<br/>erzeugen/importieren nach A_21811-05 (RSA-3072, P-256),<br/>PKCS#12-Export, 5 Jahre (A_24483), reset (LIANA-65)"]
     TWIRE["wiring.TlsWiring<br/>liana.tls.* → TlsIdentity, ClientSystemBinding,<br/>ServerIdentities, ClientCertificates"]
     EWIRE["wiring.EventWiring<br/>Subscriptions + CetpSender,<br/>liana.events.max-try (EVT_MAX_TRY), connect-timeout"]
@@ -63,8 +63,8 @@ flowchart LR
     TPUSH["trace.TrafficPush<br/>POST /traffic, tgr-uuid, tgr-response-to,<br/>tgr-supplementary: true; asynchron, ein Thread (LIANA-195);<br/>Adressen name/IP:Port, name aus liana.trace.name (LIANA-195.04);<br/>trace.TraceChannels: je Kanal schaltbar (LIANA-195.05),<br/>liana.trace.channels ab dem Start (LIANA-225)"]
     HTRACE["trace.HttpTrace<br/>erster Route-Handler + Netty-Handler je Verbindung:<br/>Anfrage und Antwort als Klartext nach TLS, gepaart;<br/>Konnektor-, Management- (ohne /admin, GUI),<br/>Robot-, CATS- und KMS-Kompatibilitätsport"]
     CTRACE["trace.ClientTrace<br/>JDK-HttpClient-Austausch (Online-TSL) nachgebildet"]
-    CARDTLS["crypto.CardTls<br/>TUC_KON_110 (TIP1-A_4720-03): BC-TLS-API, TLS 1.2,<br/>ECDHE-ECDSA, C.FD.TLS-S gegen TrustSpace (4156),<br/>Client C.HCI.AUT, Signatur auf der SM-B (4157)"]
-    CETPTLS["crypto.CetpTls<br/>TLS-Client zur Ereignissenke: BCJSSE, TLS 1.2,<br/>Suites wie KonnektorTls, Client-Zertifikat ID.AK.AUT,<br/>Zertifikat der Senke ungeprüft (TIP1-A_4595)"]
+    CARDTLS["crypto.CardTls<br/>TUC_KON_110 (TIP1-A_4720-03): BC-TLS-API, TLS 1.3,<br/>C.FD.TLS-S gegen TrustSpace (4156),<br/>Client C.HCI.AUT, Signatur auf der SM-B (4157)"]
+    CETPTLS["crypto.CetpTls<br/>TLS-Client zur Ereignissenke: BCJSSE, TLS 1.3,<br/>Suites wie KonnektorTls, Client-Zertifikat ID.AK.AUT,<br/>Zertifikat der Senke ungeprüft (TIP1-A_4595)"]
     KMSE["kms.EhexKms · Profile EHEX, SECUNET<br/>Login/Logout (Token), Kartendienst cardSessionTimeout,<br/>Leistungsumfang online, Download system/OP (LIANA-55),<br/>Signaturdienst sakComfortSignature* (LIANA-112.06),<br/>Neustart nk/system (LIANA-65); sonst 501"]
     KMSK["kms.KocoKms · Profile KOCO, CGM<br/>j_security_check (JSESSIONID), start.htm (X-TOKEN),<br/>logout, json-retrieve/-store management (MGM_LU_ONLINE),<br/>cardservice (CARD_TIMEOUT_CARD, CARD_SESSION_TIMEOUT, LIANA-112.04),<br/>signservice (SAK_COMFORT_SIGNATURE*, LIANA-112.06),<br/>ohne Sitzung 302 login.htm, ohne X-Token 403;<br/>sonst 501 (LIANA-96)"]
     KMSR["kms.RiseKms · Profil RISE<br/>auth/login (JSESSIONID), auth/logout (204),<br/>mgm/config GET/PUT (MGM_LU_ONLINE),<br/>card/config GET/PUT (CARD_TIMEOUT_CARD, LIANA-112.05),<br/>sak/config GET/PUT (SAK_COMFORT_SIGNATURE*, LIANA-112.06),<br/>ohne Sitzung 401, ohne X-Requested-With 403;<br/>sonst 501 (LIANA-97)"]
@@ -188,7 +188,7 @@ flowchart LR
   end
   subgraph CLIENTM["Konnektor-Client · Java 17, nie an LIANAs Laufzeit (decision-016, Enforcer)"]
     CONTRACT["liana-contract<br/>support/schemas als Ressourcen,<br/>Schemas.resource (LIANA-131);<br/>quirks.json: Abweichungen je Produkt mit Quelle,<br/>LIANA je Herstellerprofil (LIANA-134)"]
-    KCLIENT["konnektor-client<br/>JAXB-Bindings je Dienst-Nebenversion (de.gematik.liana.konnektor.ws.*),<br/>ServiceDirectory: connector.sds lesen, Version je Operation<br/>nach TIP1-A_4966, Operation SHORT/LONG (LIANA-132);<br/>Konnektor: .kon v1.0.0 / Builder, invoke (SOAP 1.1),<br/>HttpTransport: JDK HttpClient, Proxy, BCJSSE TLS 1.2<br/>P-256/P-384/bp256/bp384, mTLS aus PKCS#12 (LIANA-133);<br/>info, supports, QuirksTable: Produkt erkennen (LIANA-134);<br/>cards, terminals, card: pin, certificate,<br/>authenticate, jws (LIANA-135);<br/>KonnektorFault je ErrorType, ProductUnsupported,<br/>onPinPrompt, events: Subscribe + CETP-Senke,<br/>awaitCard (LIANA-137);<br/>sign (CAdES/PAdES/XAdES), signatures, comfort,<br/>decrypt, encrypt, verify (LIANA-136);<br/>readVsd, professionOids (LIANA-105)"]
+    KCLIENT["konnektor-client<br/>JAXB-Bindings je Dienst-Nebenversion (de.gematik.liana.konnektor.ws.*),<br/>ServiceDirectory: connector.sds lesen, Version je Operation<br/>nach TIP1-A_4966, Operation SHORT/LONG (LIANA-132);<br/>Konnektor: .kon v1.0.0 / Builder, invoke (SOAP 1.1),<br/>HttpTransport: JDK HttpClient, Proxy, BCJSSE TLS 1.3<br/>P-256/P-384/bp256/bp384, mTLS aus PKCS#12 (LIANA-133);<br/>info, supports, QuirksTable: Produkt erkennen (LIANA-134);<br/>cards, terminals, card: pin, certificate,<br/>authenticate, jws (LIANA-135);<br/>KonnektorFault je ErrorType, ProductUnsupported,<br/>onPinPrompt, events: Subscribe + CETP-Senke,<br/>awaitCard (LIANA-137);<br/>sign (CAdES/PAdES/XAdES), signatures, comfort,<br/>decrypt, encrypt, verify (LIANA-136);<br/>readVsd, professionOids (LIANA-105)"]
     KCALL["Replay aus KSP-Traces für Signatur und<br/>Verschlüsselung (LIANA-136), Veröffentlichung (LIANA-155 bis LIANA-157)"]:::planned
     CTRLC["liana-control-client<br/>LianaControl: jeder Admin-API-Endpunkt,<br/>Fault, PinInput, LianaControlException (LIANA-138)"]
     CONFORM["konnektor-client-conformance<br/>ReadOnlyIT gegen TI_TEST_KON_PATH (.kon),<br/>interaktiv per Schalter, Aufnahme über Tiger-Proxy<br/>als .tgr ohne Authorization (LIANA-139);<br/>Nightly gegen LIANA und KSP: LIANA-100"]
@@ -227,7 +227,7 @@ flowchart LR
   CETPS --> EVXML
   CETPS -- "Ergebnis (Outcome)" --> SUBS
   CETPTLS -- "Socket" --> CETPS
-  CETPS -- "CETP, TLS 1.2 nur bei<br/>ANCL_TLS_MANDATORY (TAB_KON_852)" --> PSSINK
+  CETPS -- "CETP, TLS 1.3 nur bei<br/>ANCL_TLS_MANDATORY (TAB_KON_852)" --> PSSINK
   CETPTLS -- "gsmc-k.ak-aut" --> TLSPKI
   EWIRE --> SUBS
   EWIRE --> CETPTLS

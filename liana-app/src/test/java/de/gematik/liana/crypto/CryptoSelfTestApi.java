@@ -72,7 +72,7 @@ abstract class CryptoSelfTestApi {
         .then()
         .statusCode(200)
         .body("ok", equalTo(true))
-        .body("detail", containsString("TLSv1.2 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"))
+        .body("detail", containsString("TLSv1.3 TLS_AES_128_GCM_SHA256"))
         .body("detail", containsString("CN=liana-server"))
         .body("detail", containsString("CN=liana-client"));
   }

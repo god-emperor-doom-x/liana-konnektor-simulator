@@ -54,11 +54,11 @@ public class KonnektorTlsServerTest {
 
   @Test
   @DisplayName(
-      "TIP1-A_4514-01: connector.sds über TLS 1.2, Server authentisiert sich mit ID.AK.AUT")
+      "TIP1-A_4514-01: connector.sds über TLS 1.3, Server authentisiert sich mit ID.AK.AUT")
   void serviceDirectory() throws Exception {
     TlsProbe.Result result = TlsProbe.bc().get(tls.port(), "/connector.sds");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
     assertTrue(
         result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT p256"));
     XmlPath sds = new XmlPath(result.body());

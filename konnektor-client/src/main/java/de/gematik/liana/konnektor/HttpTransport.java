@@ -33,7 +33,7 @@ import java.util.Base64;
 /**
  * Default transport (LIANA-133): JDK {@code HttpClient} with HTTP/1.1, optionally via an HTTP proxy
  * (such as a Tiger proxy that records the traffic), TLS via an {@code SSLContext} from BCJSSE
- * ({@link ClientTls}) so that TLS 1.2 with brainpoolP256r1 works. Basic authentication as an {@code
+ * ({@link ClientTls}) so that TLS 1.3 with brainpoolP256r1 works. Basic authentication as an {@code
  * Authorization} header per request. Messages never reveal credentials.
  */
 public final class HttpTransport implements Transport {

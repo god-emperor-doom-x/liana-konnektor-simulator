@@ -37,11 +37,9 @@ import org.bouncycastle.jsse.BCSSLSocket;
  * {@link CryptoProviders#tls()}, because the JDK cannot do Brainpool TLS (decision-1).
  *
  * <ul>
- *   <li>Identity ID.SAK.AUT (ECC); the Konnektor offers „genau die Ciphersuiten aus
- *       [gemSpec_Krypt], zu denen er ID.SAK.AUT-Schlüsselmaterial hat“: ECDHE-ECDSA with AES-GCM
- *       (A_17124-03 no. 2, GS-A_4384-03)
- *   <li>TLS 1.2 only (GS-A_4385, A_18464; the KT must pass the handshake per gemSpec_Krypt,
- *       gemSpec_KT A_22890)
+ *   <li>Identity ID.SAK.AUT (ECC); cipher suites of TLS 1.3 with AES-GCM
+ *   <li>TLS 1.3 only (optional per A_18467; deviates from GS-A_4385 and A_18464): a KT that offers
+ *       only TLS 1.2 cannot connect
  *   <li>ECDHE and signatures as in {@link KonnektorTls} (GS-A_5345-04, A_21275-01)
  *   <li>KT certificate via {@link SmktCertificateCheck}; an error aborts the handshake (4028)
  * </ul>

@@ -51,10 +51,9 @@ import org.bouncycastle.jsse.BCSSLParameters;
  * signature schemes per connection via the BCJSSE API.
  *
  * <ul>
- *   <li>GS-A_4385, A_18464, GS-A_4387: TLS 1.2 only (TLS 1.3 is only optional (KANN) per A_18467,
- *       the Konnektors in the field do not offer it)
- *   <li>GS-A_4384-03, GS-A_5345-04: ECDHE-RSA with AES-GCM and AES-CBC, for ECC identities
- *       ECDHE-ECDSA with AES-GCM
+ *   <li>TLS 1.3 only (optional (KANN) per A_18467). This deviates from GS-A_4385 and A_18464, which
+ *       require TLS 1.2; Konnektors in the field do not offer TLS 1.3
+ *   <li>Cipher suites of TLS 1.3 with AES-GCM, for RSA and ECC identities
  *   <li>GS-A_4384-03, GS-A_5345-04 item 3: ECDHE only over P-256, P-384, brainpoolP256r1,
  *       brainpoolP384r1
  *   <li>A_21275-01: signatures in the handshake only with SHA-256, SHA-384, SHA-512
@@ -68,8 +67,7 @@ public final class KonnektorTls {
   static final String PROTOCOL = "TLSv1.3";
 
   static final List<String> CIPHER_SUITES =
-      List.of(
-          "TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
+      List.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
 
   static final String[] NAMED_GROUPS = {
     "secp256r1", "secp384r1", "brainpoolP256r1tls13", "brainpoolP384r1tls13"

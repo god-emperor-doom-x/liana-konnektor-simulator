@@ -33,24 +33,22 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 
 /**
- * TLS context of the client via BCJSSE (LIANA-133): TLS 1.2 (GS-A_4385, A_18464), cipher suites as
- * on the Konnektor interface (GS-A_4384-03, GS-A_5345-04), ECDHE over P-256, P-384, brainpoolP256r1
- * and brainpoolP384r1 (GS-A_5345-04 item 3), signature schemes only with SHA-256/384/512
- * (A_21275-01), client certificate from PKCS#12 via BC, because the JDK KeyStore cannot read
- * Brainpool keys.
+ * TLS context of the client via BCJSSE (LIANA-133): TLS 1.3 only (A_18467), cipher suites as on the
+ * Konnektor interface, ECDHE over P-256, P-384, brainpoolP256r1 and brainpoolP384r1 (GS-A_5345-04
+ * item 3), signature schemes only with SHA-256/384/512 (A_21275-01), client certificate from
+ * PKCS#12 via BC, because the JDK KeyStore cannot read Brainpool keys.
  *
- * <p>The BCJSSE default does not offer brainpoolP256r1 for TLS 1.2, and {@code SSLParameters}
- * cannot set groups under Java 17. The context therefore sets groups and signature schemes via the
- * BCJSSE API on every engine it creates, and again after every {@code setSSLParameters} of the
- * {@code HttpClient} ({@link GroupsEngine}).
+ * <p>The BCJSSE default does not offer the Brainpool groups, and {@code SSLParameters} cannot set
+ * groups under Java 17. The context therefore sets groups and signature schemes via the BCJSSE API
+ * on every engine it creates, and again after every {@code setSSLParameters} of the {@code
+ * HttpClient} ({@link GroupsEngine}).
  */
 final class ClientTls {
 
   static final String PROTOCOL = "TLSv1.3";
 
   static final List<String> CIPHER_SUITES =
-      List.of(
-          "TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
+      List.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
 
   static final String[] NAMED_GROUPS = {
     "secp256r1", "secp384r1", "brainpoolP256r1tls13", "brainpoolP384r1tls13"

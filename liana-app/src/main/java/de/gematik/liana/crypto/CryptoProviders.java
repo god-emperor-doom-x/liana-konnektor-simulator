@@ -25,8 +25,8 @@ import java.util.Objects;
 import org.bouncycastle.jsse.provider.BouncyCastleJsseProvider;
 
 /**
- * JCA providers for TI cryptography. Brainpool in ECDSA and TLS 1.2 is only available via
- * BouncyCastle, never via the JDK defaults.
+ * JCA providers for TI cryptography. Brainpool in ECDSA and TLS is only available via BouncyCastle,
+ * never via the JDK defaults.
  */
 public final class CryptoProviders {
 
