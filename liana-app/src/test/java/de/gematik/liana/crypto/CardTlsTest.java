@@ -43,17 +43,16 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.tls.Certificate;
+import org.bouncycastle.tls.CertificateEntry;
 import org.bouncycastle.tls.CertificateRequest;
 import org.bouncycastle.tls.CipherSuite;
-import org.bouncycastle.tls.ClientCertificateType;
 import org.bouncycastle.tls.DefaultTlsServer;
-import org.bouncycastle.tls.HashAlgorithm;
 import org.bouncycastle.tls.ProtocolVersion;
-import org.bouncycastle.tls.SignatureAlgorithm;
 import org.bouncycastle.tls.SignatureAndHashAlgorithm;
-import org.bouncycastle.tls.TlsCredentialedSigner;
+import org.bouncycastle.tls.SignatureScheme;
+import org.bouncycastle.tls.TlsCredentials;
 import org.bouncycastle.tls.TlsServerProtocol;
-import org.bouncycastle.tls.crypto.TlsCertificate;
+import org.bouncycastle.tls.TlsUtils;
 import org.bouncycastle.tls.crypto.TlsCryptoParameters;
 import org.bouncycastle.tls.crypto.impl.jcajce.JcaDefaultTlsCredentialedSigner;
 import org.bouncycastle.tls.crypto.impl.jcajce.JcaTlsCrypto;
@@ -72,7 +71,8 @@ class CardTlsTest {
   private final ServerSocket listener;
   private final Issued ca;
   private final Issued server;
-  private final Issued smb;
+  private Issued smb;
+  private ProtocolVersion[] serverVersions = ProtocolVersion.TLSv13.only();
   private final AtomicReference<byte[]> clientCertificate = new AtomicReference<>();
   private CompletableFuture<String> served;
 
@@ -97,7 +97,7 @@ class CardTlsTest {
   }
 
   /**
-   * A TLS 1.2 server with {@code identity} that requires the client certificate and sends back one
+   * A TLS 1.3 server with {@code identity} that requires the client certificate and sends back one
    * line.
    */
   private void serve(Issued identity) {
@@ -115,7 +115,7 @@ class CardTlsTest {
                     new DefaultTlsServer(crypto) {
                       @Override
                       protected ProtocolVersion[] getSupportedVersions() {
-                        return ProtocolVersion.TLSv13.only();
+                        return serverVersions;
                       }
 
                       @Override
@@ -124,25 +124,24 @@ class CardTlsTest {
                       }
 
                       @Override
-                      protected TlsCredentialedSigner getECDSASignerCredentials()
-                          throws IOException {
+                      public TlsCredentials getCredentials() throws IOException {
                         return new JcaDefaultTlsCredentialedSigner(
                             new TlsCryptoParameters(context),
                             crypto,
                             identity.keys().getPrivate(),
                             chain(crypto, identity),
-                            SignatureAndHashAlgorithm.getInstance(
-                                HashAlgorithm.sha256, SignatureAlgorithm.ecdsa));
+                            algorithm(SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256));
                       }
 
                       @Override
-                      public CertificateRequest getCertificateRequest() {
+                      public CertificateRequest getCertificateRequest() throws IOException {
                         return new CertificateRequest(
-                            new short[] {ClientCertificateType.ecdsa_sign},
+                            TlsUtils.EMPTY_BYTES,
                             new java.util.Vector<>(
                                 java.util.List.of(
-                                    SignatureAndHashAlgorithm.getInstance(
-                                        HashAlgorithm.sha256, SignatureAlgorithm.ecdsa))),
+                                    algorithm(SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256),
+                                    algorithm(SignatureScheme.ecdsa_secp256r1_sha256))),
+                            null,
                             null);
                       }
 
@@ -168,10 +167,18 @@ class CardTlsTest {
             });
   }
 
+  private static SignatureAndHashAlgorithm algorithm(int scheme) {
+    return SignatureScheme.getSignatureAndHashAlgorithm(scheme);
+  }
+
   private static Certificate chain(JcaTlsCrypto crypto, Issued identity) throws IOException {
     try {
       return new Certificate(
-          new TlsCertificate[] {crypto.createCertificate(identity.certificate().getEncoded())});
+          TlsUtils.EMPTY_BYTES,
+          new CertificateEntry[] {
+            new CertificateEntry(
+                crypto.createCertificate(identity.certificate().getEncoded()), null)
+          });
     } catch (java.security.cert.CertificateEncodingException e) {
       throw new IOException(e);
     }
@@ -232,6 +239,24 @@ class CardTlsTest {
     }
     assertEquals("ok", served.get(5, TimeUnit.SECONDS));
     assertArrayEquals(smb.certificate().getEncoded(), clientCertificate.get());
+  }
+
+  @Test
+  @DisplayName("TIP1-A_4720-03 Schritt 2c: Clientauthentisierung mit einer Karte auf secp256r1")
+  void karteMitNistKurve() throws Exception {
+    smb = SelfTestPki.endEntity("Praxis LIANA", "secp256r1", ca);
+    beidseitig();
+  }
+
+  @Test
+  @DisplayName("Ein Server, der nur TLS 1.2 anbietet, wird abgelehnt")
+  void serverNurTls12() {
+    serverVersions = ProtocolVersion.TLSv12.only();
+    serve(server);
+
+    assertThrows(
+        IOException.class,
+        () -> tls(ca).connect("127.0.0.1", listener.getLocalPort(), card(), Duration.ofSeconds(5)));
   }
 
   @Test
