@@ -288,7 +288,7 @@ class SicctPairingKartosIT {
                 TrustSpace.load(Path.of("support/pki/tsl/ECC-RSA_TSL-ref.xml"), List.of()),
                 Clock.systemUTC()));
     try (SSLSocket socket = tls.connect("127.0.0.1", Kartos.kt.port(), WAIT)) {
-      assertEquals("TLSv1.2", socket.getSession().getProtocol());
+      assertEquals("TLSv1.3", socket.getSession().getProtocol());
       assertTrue(
           socket.getSession().getCipherSuite().startsWith("TLS_ECDHE_ECDSA_WITH_AES_"),
           socket.getSession().getCipherSuite());
