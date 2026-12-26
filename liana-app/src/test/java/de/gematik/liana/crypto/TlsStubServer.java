@@ -42,24 +42,22 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.tls.Certificate;
+import org.bouncycastle.tls.CertificateEntry;
 import org.bouncycastle.tls.CertificateRequest;
 import org.bouncycastle.tls.CipherSuite;
-import org.bouncycastle.tls.ClientCertificateType;
 import org.bouncycastle.tls.DefaultTlsServer;
-import org.bouncycastle.tls.HashAlgorithm;
 import org.bouncycastle.tls.ProtocolVersion;
-import org.bouncycastle.tls.SignatureAlgorithm;
-import org.bouncycastle.tls.SignatureAndHashAlgorithm;
-import org.bouncycastle.tls.TlsCredentialedSigner;
+import org.bouncycastle.tls.SignatureScheme;
+import org.bouncycastle.tls.TlsCredentials;
 import org.bouncycastle.tls.TlsServerProtocol;
-import org.bouncycastle.tls.crypto.TlsCertificate;
+import org.bouncycastle.tls.TlsUtils;
 import org.bouncycastle.tls.crypto.TlsCryptoParameters;
 import org.bouncycastle.tls.crypto.impl.jcajce.JcaDefaultTlsCredentialedSigner;
 import org.bouncycastle.tls.crypto.impl.jcajce.JcaTlsCrypto;
 import org.bouncycastle.tls.crypto.impl.jcajce.JcaTlsCryptoProvider;
 
 /**
- * Fachdienst with HTTPS for tests of TUC_KON_110: TLS 1.2 via BC (brainpoolP256r1), identity
+ * Fachdienst with HTTPS for tests of TUC_KON_110: TLS 1.3 via BC (brainpoolP256r1), identity
  * C.FD.TLS-S from a throwaway CA ({@link #writeCa}), requires a client certificate and answers one
  * HTTP request per connection with {@code handler} (request body → response body, HTTP 200).
  */
@@ -144,40 +142,43 @@ public final class TlsStubServer implements AutoCloseable {
         new DefaultTlsServer(crypto) {
           @Override
           protected ProtocolVersion[] getSupportedVersions() {
-            return ProtocolVersion.TLSv12.only();
+            return ProtocolVersion.TLSv13.only();
           }
 
           @Override
           protected int[] getSupportedCipherSuites() {
-            return new int[] {CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256};
+            return new int[] {CipherSuite.TLS_AES_128_GCM_SHA256};
           }
 
           @Override
-          protected TlsCredentialedSigner getECDSASignerCredentials() throws IOException {
+          public TlsCredentials getCredentials() throws IOException {
             try {
               return new JcaDefaultTlsCredentialedSigner(
                   new TlsCryptoParameters(context),
                   crypto,
                   identity.keys().getPrivate(),
                   new Certificate(
-                      new TlsCertificate[] {
-                        crypto.createCertificate(identity.certificate().getEncoded())
+                      TlsUtils.EMPTY_BYTES,
+                      new CertificateEntry[] {
+                        new CertificateEntry(
+                            crypto.createCertificate(identity.certificate().getEncoded()), null)
                       }),
-                  SignatureAndHashAlgorithm.getInstance(
-                      HashAlgorithm.sha256, SignatureAlgorithm.ecdsa));
+                  SignatureScheme.getSignatureAndHashAlgorithm(
+                      SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256));
             } catch (CertificateEncodingException e) {
               throw new IOException(e);
             }
           }
 
           @Override
-          public CertificateRequest getCertificateRequest() {
+          public CertificateRequest getCertificateRequest() throws IOException {
             return new CertificateRequest(
-                new short[] {ClientCertificateType.ecdsa_sign},
+                TlsUtils.EMPTY_BYTES,
                 new Vector<>(
                     List.of(
-                        SignatureAndHashAlgorithm.getInstance(
-                            HashAlgorithm.sha256, SignatureAlgorithm.ecdsa))),
+                        SignatureScheme.getSignatureAndHashAlgorithm(
+                            SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256))),
+                null,
                 null);
           }
 
