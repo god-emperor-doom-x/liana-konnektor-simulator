@@ -42,7 +42,7 @@ import org.bouncycastle.jsse.BCSSLParameters;
 import org.bouncycastle.jsse.BCSSLSocket;
 
 /**
- * TLS 1.2 server for the client tests with the test identities from {@code support/pki/server}
+ * TLS 1.3 server for the client tests with the test identities from {@code support/pki/server}
  * (ID.AK.AUT p256, bp256, rsa): restricted to one ECDHE group, optionally with client
  * authentication. Answers every request with {@code body} and remembers request lines and headers.
  */
@@ -66,13 +66,14 @@ final class TlsServer implements AutoCloseable {
     }
     KeyManagerFactory keys = KeyManagerFactory.getInstance("PKIX", Bc.JSSE);
     keys.init(store, PASSWORD);
-    SSLContext context = SSLContext.getInstance("TLSv1.2", Bc.JSSE);
+    SSLContext context = SSLContext.getInstance("TLSv1.3", Bc.JSSE);
     context.init(keys.getKeyManagers(), new TrustManager[] {new AcceptAll()}, new SecureRandom());
     socket =
         (SSLServerSocket)
             context
                 .getServerSocketFactory()
                 .createServerSocket(0, 5, InetAddress.getLoopbackAddress());
+    socket.setEnabledProtocols(new String[] {"TLSv1.3"});
     thread = new Thread(() -> serve(group, clientAuth, status, body), "tls-server");
     thread.setDaemon(true);
     thread.start();

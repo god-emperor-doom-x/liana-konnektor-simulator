@@ -40,7 +40,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * LIANA-133 AC 4: the client's TLS 1.2 via BCJSSE against a test server with the ID.AK.AUT
+ * LIANA-133 AC 4: the client's TLS 1.3 via BCJSSE against a test server with the ID.AK.AUT
  * identities from {@code support/pki/server}; {@code KonnektorClientTlsTest} in liana-app checks
  * against LIANA itself.
  */
@@ -71,15 +71,15 @@ class HttpTransportTest {
 
   @ParameterizedTest(name = "{0} mit ECDHE {1}")
   @CsvSource({
-    "ak-aut-bp256.p12, brainpoolP256r1",
-    "ak-aut-bp256.p12, brainpoolP384r1",
+    "ak-aut-bp256.p12, brainpoolP256r1tls13",
+    "ak-aut-bp256.p12, brainpoolP384r1tls13",
     "ak-aut-p256.p12, secp256r1",
     "ak-aut-p256.p12, secp384r1",
     "ak-aut-rsa.p12, secp256r1",
-    "ak-aut-rsa.p12, brainpoolP256r1"
+    "ak-aut-rsa.p12, brainpoolP256r1tls13"
   })
   @DisplayName(
-      "GS-A_5345-04, GS-A_4384-03: TLS 1.2 mit ECDHE über P-256, P-384, brainpoolP256r1, brainpoolP384r1, "
+      "GS-A_5345-04, GS-A_4384-03: TLS 1.3 mit ECDHE über P-256, P-384, brainpoolP256r1, brainpoolP384r1, "
           + "Serverzertifikat ECDSA (bp256, p256) oder RSA, Kette bis zur Komp-CA")
   void kurven(String identity, String group) throws Exception {
     try (TlsServer server = new TlsServer(identity, group, false, 200, sds());
@@ -99,7 +99,8 @@ class HttpTransportTest {
       "TIP1-A_4516: mTLS mit dem Client-Zertifikat aus PKCS#12 (brainpoolP256r1), Server verlangt es")
   void mutualTls() throws Exception {
     byte[] p12 = Files.readAllBytes(TlsServer.CLIENTS.resolve("cs1-bp256.p12"));
-    try (TlsServer server = new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1", true, 200, sds());
+    try (TlsServer server =
+            new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1tls13", true, 200, sds());
         Konnektor kon =
             konnektor(
                 server,
@@ -110,7 +111,8 @@ class HttpTransportTest {
       assertEquals(
           certificate(TlsServer.CLIENTS.resolve("cs1-bp256.pem")), server.clientCertificate);
     }
-    try (TlsServer server = new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1", true, 200, sds());
+    try (TlsServer server =
+            new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1tls13", true, 200, sds());
         Konnektor kon =
             konnektor(
                 server,
@@ -165,7 +167,7 @@ class HttpTransportTest {
   void keinGlobalerProvider() throws Exception {
     List<Provider> before = Arrays.asList(Security.getProviders());
     try (TlsServer server =
-            new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1", false, 200, sds());
+            new TlsServer("ak-aut-bp256.p12", "brainpoolP256r1tls13", false, 200, sds());
         Konnektor kon =
             konnektor(
                 server,
