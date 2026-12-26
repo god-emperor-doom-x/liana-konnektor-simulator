@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 /**
  * LIANA-133 AC 1 and AC 4: Konnektor client against LIANA with ID.AK.AUT brainpoolP256r1 and client
  * auth (ANCL_CAUT_MANDATORY, TIP1-A_4516): {@code .kon} export with {@code pkcs12} (CS1
- * brainpoolP256r1) and {@code trustStore}, TLS 1.2 with ECDHE over brainpoolP256r1 (GS-A_5345-04).
+ * brainpoolP256r1) and {@code trustStore}, TLS 1.3 with ECDHE over brainpoolP256r1 (GS-A_5345-04).
  */
 @QuarkusTest
 @TestProfile(KonnektorClientTlsTest.BrainpoolMutualTls.class)
