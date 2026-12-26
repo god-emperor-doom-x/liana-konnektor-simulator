@@ -56,7 +56,7 @@ public final class TlsProbe {
   private final boolean jdk;
   private Path clientP12;
   private String clientPassword = PASSWORD;
-  private String[] protocols = {"TLSv1.2"};
+  private String[] protocols = {"TLSv1.3"};
   private String[] namedGroups;
 
   private TlsProbe(boolean jdk) {
