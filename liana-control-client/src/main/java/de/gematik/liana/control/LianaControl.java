@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.net.ssl.SSLParameters;
 
 /**
  * Client of LIANA's Admin API (control plane, LIANA-138; decision-4, docs/handbuch.md „Admin-API“):
@@ -56,6 +57,7 @@ public final class LianaControl {
         HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(timeout)
+            .sslParameters(new SSLParameters(null, new String[] {"TLSv1.3"}))
             .build();
     this.timeout = timeout;
   }
