@@ -64,7 +64,7 @@ export function Tls() {
         <div class="tile">
           <span class="label">HTTPS-Port</span>
           <span class="figure-text mono">${t.port}</span>
-          <span class="hint">TLS 1.2 (gemSpec_Krypt)</span>
+          <span class="hint">TLS 1.3</span>
         </div>
       </section>
 
