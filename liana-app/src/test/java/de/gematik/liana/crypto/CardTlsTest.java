@@ -115,12 +115,12 @@ class CardTlsTest {
                     new DefaultTlsServer(crypto) {
                       @Override
                       protected ProtocolVersion[] getSupportedVersions() {
-                        return ProtocolVersion.TLSv12.only();
+                        return ProtocolVersion.TLSv13.only();
                       }
 
                       @Override
                       protected int[] getSupportedCipherSuites() {
-                        return new int[] {CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256};
+                        return new int[] {CipherSuite.TLS_AES_128_GCM_SHA256};
                       }
 
                       @Override

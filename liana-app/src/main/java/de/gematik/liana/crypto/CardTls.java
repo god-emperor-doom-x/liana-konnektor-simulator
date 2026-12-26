@@ -86,12 +86,11 @@ public final class CardTls {
   static final String OID_FD_TLS_S = "1.2.276.0.76.4.169";
 
   private static final int[] CIPHER_SUITES = {
-    CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-    CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+    CipherSuite.TLS_AES_128_GCM_SHA256, CipherSuite.TLS_AES_256_GCM_SHA384
   };
   private static final int[] GROUPS = {
-    NamedGroup.brainpoolP256r1,
-    NamedGroup.brainpoolP384r1,
+    NamedGroup.brainpoolP256r1tls13,
+    NamedGroup.brainpoolP384r1tls13,
     NamedGroup.secp256r1,
     NamedGroup.secp384r1,
   };
@@ -181,7 +180,7 @@ public final class CardTls {
 
     @Override
     protected ProtocolVersion[] getSupportedVersions() {
-      return ProtocolVersion.TLSv12.only();
+      return ProtocolVersion.TLSv13.only();
     }
 
     @Override
