@@ -53,16 +53,22 @@ public class KonnektorTlsServerTest {
   @Inject KonnektorTlsServer tls;
 
   @Test
+  void rejectsTls12() {
+    var failure =
+        org.junit.jupiter.api.Assertions.assertThrows(
+            javax.net.ssl.SSLException.class,
+            () -> TlsProbe.jdk().protocols("TLSv1.2").get(tls.port(), "/connector.sds"));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        failure.getMessage().contains("protocol_version"), failure::toString);
+  }
+
+  @Test
   @DisplayName(
-      "TIP1-A_4514-01: connector.sds über TLS 1.2, Server authentisiert sich mit ID.AK.AUT")
+      "TIP1-A_4514-01: connector.sds über TLS 1.3, Server authentisiert sich mit ID.AK.AUT")
   void serviceDirectory() throws Exception {
-    TlsProbe.Result result =
-        TlsProbe.jdk().protocols("TLSv1.3", "TLSv1.2").get(tls.port(), "/connector.sds");
+    TlsProbe.Result result = TlsProbe.jdk().protocols("TLSv1.3").get(tls.port(), "/connector.sds");
     assertEquals(200, result.status());
     assertEquals("TLSv1.3", result.session().getProtocol());
-    TlsProbe.Result legacy = TlsProbe.bc().protocols("TLSv1.2").get(tls.port(), "/connector.sds");
-    assertEquals(200, legacy.status());
-    assertEquals("TLSv1.2", legacy.session().getProtocol());
     assertTrue(
         result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT p256"));
     XmlPath sds = new XmlPath(result.body());
@@ -79,7 +85,9 @@ public class KonnektorTlsServerTest {
   @DisplayName("TIP1-A_4514-01: SOAP-Basisdienst (EventService GetCards) über TLS wie über HTTP")
   void soapOverTls() throws Exception {
     TlsProbe.Result result =
-        TlsProbe.bc().soap(tls.port(), "/ws/EventService", GET_CARDS_ACTION, GET_CARDS);
+        TlsProbe.bc()
+            .protocols("TLSv1.3")
+            .soap(tls.port(), "/ws/EventService", GET_CARDS_ACTION, GET_CARDS);
     assertEquals(200, result.status(), result.response());
     String overHttp =
         given()
@@ -101,7 +109,7 @@ public class KonnektorTlsServerTest {
       "LIANA-189.02 Erreichbarkeitsprüfung von Epikur: GET / über HTTPS und HTTP liefert 200, text/html, "
           + "ohne Caching")
   void reachability() throws Exception {
-    TlsProbe.Result result = TlsProbe.bc().get(tls.port(), "/");
+    TlsProbe.Result result = TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/");
     assertEquals(200, result.status(), result.response());
     assertTrue(result.body().contains("<body>OK</body>"), result.body());
     given()

@@ -220,16 +220,25 @@ class KmsClientSystemsTest {
 
     putBinding("authenticationMode", "CERTIFICATE");
     var result =
-        TlsProbe.bc().clientCertificate(file, "pw-123456").get(tls.port(), "/connector.sds");
+        TlsProbe.bc()
+            .protocols("TLSv1.3")
+            .clientCertificate(file, "pw-123456")
+            .get(tls.port(), "/connector.sds");
     assertEquals(200, result.status());
     X509Certificate client = (X509Certificate) result.session().getLocalCertificates()[0];
     assertEquals(algorithm, TlsKeys.describe(client.getPublicKey()));
-    assertThrows(IOException.class, () -> TlsProbe.bc().get(tls.port(), "/connector.sds"));
+    assertThrows(
+        IOException.class,
+        () -> TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds"));
 
     authorized().delete(CS1 + "/" + certId).then().statusCode(200);
     assertThrows(
         IOException.class,
-        () -> TlsProbe.bc().clientCertificate(file, "pw-123456").get(tls.port(), "/connector.sds"));
+        () ->
+            TlsProbe.bc()
+                .protocols("TLSv1.3")
+                .clientCertificate(file, "pw-123456")
+                .get(tls.port(), "/connector.sds"));
   }
 
   @Test
@@ -259,7 +268,11 @@ class KmsClientSystemsTest {
     putBinding("authenticationMode", "CERTIFICATE");
     assertEquals(
         200,
-        TlsProbe.bc().clientCertificate(file, "pw").get(tls.port(), "/connector.sds").status());
+        TlsProbe.bc()
+            .protocols("TLSv1.3")
+            .clientCertificate(file, "pw")
+            .get(tls.port(), "/connector.sds")
+            .status());
   }
 
   @ParameterizedTest(name = "{0}")
@@ -308,7 +321,7 @@ class KmsClientSystemsTest {
     given().get("/connector.sds").then().statusCode(200);
     putBinding("dvdTlsNotMandatory", "false"); // kms-client writes ANCL_DVD_OPEN as a string
     given().get("/connector.sds").then().statusCode(403);
-    var https = TlsProbe.bc().get(tls.port(), "/connector.sds");
+    var https = TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds");
     assertEquals(200, https.status());
     assertTrue(https.body().contains("<CONN:TLSMandatory>true</CONN:TLSMandatory>"), https.body());
 
@@ -343,7 +356,11 @@ class KmsClientSystemsTest {
       "TLS_USE_ECC_FOR_CS (EHEX): aus → ID.AK.AUT RSA, an → ID.AK.AUT ECC, ab dem nächsten Handshake")
   void eccForClientSystems() throws Exception {
     assertTrue(
-        TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate().getPublicKey()
+        TlsProbe.bc()
+                .protocols("TLSv1.3")
+                .get(tls.port(), "/connector.sds")
+                .serverCertificate()
+                .getPublicKey()
             instanceof ECPublicKey);
     var settings =
         authorized()
@@ -356,15 +373,21 @@ class KmsClientSystemsTest {
             .getMap("");
     settings.put("eccUseForClientSystemConnectionEnabled", "false");
     authorized().body(settings).put(EhexClientSystems.TLS_SETTINGS).then().statusCode(200);
-    var rsa = TlsProbe.bc().get(tls.port(), "/connector.sds");
+    var rsa = TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds");
     assertTrue(rsa.serverCertificate().getPublicKey() instanceof RSAPublicKey);
+    assertEquals("TLSv1.3", rsa.session().getProtocol());
     assertTrue(
-        rsa.session().getCipherSuite().startsWith("TLS_ECDHE_RSA_"),
+        java.util.Set.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384")
+            .contains(rsa.session().getCipherSuite()),
         rsa.session().getCipherSuite());
     settings.put("eccUseForClientSystemConnectionEnabled", true);
     authorized().body(settings).put(EhexClientSystems.TLS_SETTINGS).then().statusCode(200);
     assertTrue(
-        TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate().getPublicKey()
+        TlsProbe.bc()
+                .protocols("TLSv1.3")
+                .get(tls.port(), "/connector.sds")
+                .serverCertificate()
+                .getPublicKey()
             instanceof ECPublicKey);
   }
 
@@ -377,7 +400,8 @@ class KmsClientSystemsTest {
   @CsvSource({"RSA, , RSA-3072", "ECC, NIST_P256, ECC-256 NIST P-256"})
   void generateServerCertificate(String cryptType, String eccCurve, String algorithm)
       throws Exception {
-    X509Certificate akAut = TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate();
+    X509Certificate akAut =
+        TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").serverCertificate();
     var body = generateBody(cryptType, eccCurve, "pw");
     body.put("hostname", "example.org");
     body.put("alternativeHostnames", List.of("example.org"));
@@ -389,16 +413,19 @@ class KmsClientSystemsTest {
         .body("data.algorithm", equalTo(algorithm));
     assertEquals(
         akAut,
-        TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate(),
+        TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").serverCertificate(),
         "erst nach Aktivierung");
 
     putBinding("serverAuthenticationUseSoftwareKey", true);
-    X509Certificate software = TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate();
+    X509Certificate software =
+        TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").serverCertificate();
     assertEquals(algorithm, TlsKeys.describe(software.getPublicKey()));
     assertTrue(software.getSubjectX500Principal().getName().contains("CN=example.org"));
 
     authorized().delete(EhexClientSystems.SERVER_CERTIFICATE).then().statusCode(200);
-    assertEquals(akAut, TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate());
+    assertEquals(
+        akAut,
+        TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").serverCertificate());
     authorized()
         .get(EhexClientSystems.BINDING)
         .then()
@@ -432,7 +459,9 @@ class KmsClientSystemsTest {
         .then()
         .statusCode(200);
     putBinding("serverAuthenticationUseSoftwareKey", true);
-    assertEquals(certificate, TlsProbe.bc().get(tls.port(), "/connector.sds").serverCertificate());
+    assertEquals(
+        certificate,
+        TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").serverCertificate());
   }
 
   @ParameterizedTest(name = "{0}")
@@ -501,7 +530,7 @@ class KmsClientSystemsTest {
     int status = 0;
     while (Instant.now().isBefore(until)) {
       try {
-        status = TlsProbe.bc().get(tls.port(), "/connector.sds").status();
+        status = TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").status();
         break;
       } catch (IOException e) {
         Thread.sleep(100);

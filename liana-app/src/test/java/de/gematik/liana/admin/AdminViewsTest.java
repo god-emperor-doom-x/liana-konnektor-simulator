@@ -241,13 +241,8 @@ class AdminViewsTest {
         .body("eccForClientSystems", notNullValue())
         .body("serverSoftwareKey", equalTo(false))
         .body("protocol", equalTo("TLSv1.3"))
-        .body(
-            "cipherSuites",
-            hasItems(
-                "TLS_AES_128_GCM_SHA256",
-                "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
-                "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"))
-        .body("namedGroups", hasItems("brainpoolP256r1", "secp256r1"));
+        .body("cipherSuites", hasItems("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"))
+        .body("namedGroups", hasItems("brainpoolP256r1tls13", "secp256r1"));
   }
 
   @Test

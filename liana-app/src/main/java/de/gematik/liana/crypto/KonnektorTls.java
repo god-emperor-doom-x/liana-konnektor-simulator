@@ -34,7 +34,6 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
-import java.util.stream.Stream;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
@@ -52,8 +51,7 @@ import org.bouncycastle.jsse.BCSSLParameters;
  * signature schemes per connection via the BCJSSE API.
  *
  * <ul>
- *   <li>GS-A_4385, A_18464, GS-A_4387: TLS 1.2 only (TLS 1.3 is only optional (KANN) per A_18467,
- *       the Konnektors in the field do not offer it)
+ *   <li>The Konnektor HTTPS listener requires TLS 1.3. The legacy identity overload uses TLS 1.2.
  *   <li>GS-A_4384-03, GS-A_5345-04: ECDHE-RSA with AES-GCM and AES-CBC, for ECC identities
  *       ECDHE-ECDSA with AES-GCM
  *   <li>GS-A_4384-03, GS-A_5345-04 item 3: ECDHE only over P-256, P-384, brainpoolP256r1,
@@ -107,15 +105,9 @@ public final class KonnektorTls {
 
   private static final ListenerPolicy TLS13_LISTENER =
       new ListenerPolicy(
-          List.of("TLSv1.3", PROTOCOL),
-          Stream.concat(
-                  Stream.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"),
-                  CIPHER_SUITES.stream())
-              .toList(),
-          Stream.concat(
-                  Stream.of(NAMED_GROUPS),
-                  Stream.of("brainpoolP256r1tls13", "brainpoolP384r1tls13"))
-              .toList());
+          List.of("TLSv1.3"),
+          List.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"),
+          List.of("secp256r1", "secp384r1", "brainpoolP256r1tls13", "brainpoolP384r1tls13"));
 
   private KonnektorTls() {}
 

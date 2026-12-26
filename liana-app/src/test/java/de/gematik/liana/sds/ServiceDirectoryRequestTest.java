@@ -80,7 +80,7 @@ class ServiceDirectoryRequestTest {
   @DisplayName(
       "LIANA-217 AC 1 über HTTPS: EndpointTLS mit dem Port des Requests, Endpoint mit dem öffentlichen HTTP-Port")
   void hostOverHttps() throws Exception {
-    String sds = TlsProbe.bc().get(tls.port(), "/connector.sds").body();
+    String sds = TlsProbe.bc().protocols("TLSv1.3").get(tls.port(), "/connector.sds").body();
     assertEquals(
         List.of("https://localhost:" + tls.port() + "/ws/EventService"),
         locations(sds, "EndpointTLS"));

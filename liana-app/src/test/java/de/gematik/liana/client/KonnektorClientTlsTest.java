@@ -19,7 +19,6 @@
  */
 package de.gematik.liana.client;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -39,8 +38,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * LIANA-133 AC 1 and AC 4: Konnektor client against LIANA with ID.AK.AUT brainpoolP256r1 and client
- * auth (ANCL_CAUT_MANDATORY, TIP1-A_4516): {@code .kon} export with {@code pkcs12} (CS1
- * brainpoolP256r1) and {@code trustStore}, TLS 1.2 with ECDHE over brainpoolP256r1 (GS-A_5345-04).
+ * auth (ANCL_CAUT_MANDATORY, TIP1-A_4516). The legacy TLS 1.2 client is rejected even with
+ * credentials from the exported {@code .kon} file.
  */
 @QuarkusTest
 @TestProfile(KonnektorClientTlsTest.BrainpoolMutualTls.class)
@@ -64,23 +63,24 @@ class KonnektorClientTlsTest {
   @Inject AdminServer admin;
 
   @Test
-  @DisplayName(
-      "config.kon (pkcs12, trustStore) → connector.sds und GetCards über mTLS mit brainpoolP256r1")
-  void brainpoolMutualTls() throws Exception {
+  @DisplayName("Der TLS-1.2-Konnektor-Client wird trotz gültigem Client-Zertifikat abgelehnt")
+  void rejectsLegacyClient() throws Exception {
     KonConfig kon = KonnektorClientTest.export(admin.port());
     assertInstanceOf(Credentials.Pkcs12.class, kon.credentials());
     try (Konnektor konnektor = Konnektor.builder().kon(kon).build()) {
-      assertEquals(true, konnektor.serviceDirectory().clientAuthMandatory());
-      assertEquals("OK", KonnektorClientTest.getCards(konnektor).getStatus().getResult());
+      assertThrows(IOException.class, konnektor::serviceDirectory);
     }
   }
 
   @Test
   @DisplayName("Ohne Client-Zertifikat lehnt LIANA die Verbindung ab")
   void ohneClientZertifikat() throws Exception {
-    KonConfig kon = KonnektorClientTest.export(admin.port());
-    try (Konnektor konnektor = Konnektor.builder().kon(kon).auth(Credentials.none()).build()) {
-      assertThrows(IOException.class, konnektor::serviceDirectory);
-    }
+    assertThrows(
+        IOException.class,
+        () ->
+            de.gematik.liana.TlsProbe.bc()
+                .protocols("TLSv1.3")
+                .namedGroups("brainpoolP256r1tls13")
+                .get(TestPorts.TLS, "/connector.sds"));
   }
 }

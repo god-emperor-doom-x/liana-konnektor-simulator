@@ -145,13 +145,19 @@ class RiseKmsTest {
     login(konnektor());
     TlsProbe.Result soap =
         TlsProbe.bc()
+            .protocols("TLSv1.3")
             .soap(
                 tls.port(),
                 "/ws/EventService",
                 KonnektorTlsServerTest.GET_CARDS_ACTION,
                 KonnektorTlsServerTest.GET_CARDS);
     assertEquals(200, soap.status(), soap.response());
-    assertTrue(TlsProbe.bc().get(tls.port(), "/connector.sds").body().contains("RISEG"));
+    assertTrue(
+        TlsProbe.bc()
+            .protocols("TLSv1.3")
+            .get(tls.port(), "/connector.sds")
+            .body()
+            .contains("RISEG"));
   }
 
   @Test
