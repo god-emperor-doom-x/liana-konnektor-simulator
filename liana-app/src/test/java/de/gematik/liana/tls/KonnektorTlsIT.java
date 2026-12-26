@@ -67,7 +67,7 @@ class KonnektorTlsIT {
 
   @Test
   @DisplayName(
-      "GS-A_5345-04 TIP1-A_4516: connector.sds über TLS 1.2, ECDHE brainpoolP256r1, ID.AK.AUT bp256, CS1-Zertifikat")
+      "GS-A_5345-04 TIP1-A_4516: connector.sds über TLS 1.3, ECDHE brainpoolP256r1, ID.AK.AUT bp256, CS1-Zertifikat")
   void brainpoolMutualTls() throws Exception {
     TlsProbe.Result result =
         TlsProbe.bc()
