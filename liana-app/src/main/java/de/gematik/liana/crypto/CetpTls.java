@@ -37,11 +37,11 @@ import org.bouncycastle.jsse.BCSSLSocket;
 
 /**
  * TLS client of the Konnektor to the Ereignissenke of a Clientsystem (TIP1-A_4595): the Konnektor
- * initiates TLS 1.2 per gemSpec_Krypt (cipher suites, groups and signature schemes as in {@link
- * KonnektorTls}) and authenticates with ID.AK.AUT (gSMC-K in the infrastructure object) if the
- * Clientsystem requests a certificate. LIANA does not check the certificate of the Ereignissenke:
- * TIP1-A_4595 requires no check, and the suites use their own test certificates (Konnektor QES:
- * {@code qes-testsuite.p12} at the Tiger proxy {@code cetpProxy}).
+ * initiates TLS 1.3 (cipher suites, groups and signature schemes as in {@link KonnektorTls}) and
+ * authenticates with ID.AK.AUT (gSMC-K in the infrastructure object) if the Clientsystem requests a
+ * certificate. LIANA does not check the certificate of the Ereignissenke: TIP1-A_4595 requires no
+ * check, and the suites use their own test certificates (Konnektor QES: {@code qes-testsuite.p12}
+ * at the Tiger proxy {@code cetpProxy}).
  */
 public final class CetpTls {
 

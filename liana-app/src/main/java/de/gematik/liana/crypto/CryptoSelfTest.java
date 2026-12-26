@@ -66,9 +66,7 @@ import org.bouncycastle.jsse.BCSSLSocket;
 public class CryptoSelfTest {
 
   /** A_17124-03 no. 2: mandatory cipher suites for TLS with ECC. */
-  static final String[] TLS_CIPHER_SUITES = {
-    "TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"
-  };
+  static final String[] TLS_CIPHER_SUITES = {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"};
 
   @SuppressWarnings("java:S2068") // in-memory keystore of the self-test, never stored
   private static final char[] KEYSTORE_PASSWORD = "selftest".toCharArray();
@@ -163,7 +161,7 @@ public class CryptoSelfTest {
   }
 
   /**
-   * A_17124-03 / A_17094-02: TLS 1.2 with mutual authentication via brainpoolP256r1 certificates
+   * A_17124-03 / A_17094-02: TLS 1.3 with mutual authentication via brainpoolP256r1 certificates
    * and exclusively brainpoolP256r1 in the ephemeral ECDH. Server and client run in the same
    * process on loopback.
    */
@@ -291,7 +289,7 @@ public class CryptoSelfTest {
               // counter-check passed
             }
           }
-          return "TLS 1.2 brainpoolP256r1 mit ID.SAK.AUT, C.SMKT.AUT geprüft, INIT CT SESSION → "
+          return "TLS 1.3 brainpoolP256r1 mit ID.SAK.AUT, C.SMKT.AUT geprüft, INIT CT SESSION → "
               + answer
               + ", Gegenprobe ohne oid_smkt_aut abgelehnt";
         });
