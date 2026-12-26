@@ -358,9 +358,7 @@ class KmsClientSystemsTest {
     authorized().body(settings).put(EhexClientSystems.TLS_SETTINGS).then().statusCode(200);
     var rsa = TlsProbe.bc().get(tls.port(), "/connector.sds");
     assertTrue(rsa.serverCertificate().getPublicKey() instanceof RSAPublicKey);
-    assertTrue(
-        rsa.session().getCipherSuite().startsWith("TLS_ECDHE_RSA_"),
-        rsa.session().getCipherSuite());
+    assertEquals("TLSv1.3", rsa.session().getProtocol());
     settings.put("eccUseForClientSystemConnectionEnabled", true);
     authorized().body(settings).put(EhexClientSystems.TLS_SETTINGS).then().statusCode(200);
     assertTrue(
