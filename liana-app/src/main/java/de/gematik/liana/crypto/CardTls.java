@@ -37,24 +37,29 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.Vector;
 import java.util.function.Function;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.sec.SECObjectIdentifiers;
+import org.bouncycastle.asn1.teletrust.TeleTrusTObjectIdentifiers;
+import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.tls.AlertDescription;
 import org.bouncycastle.tls.Certificate;
+import org.bouncycastle.tls.CertificateEntry;
 import org.bouncycastle.tls.CertificateRequest;
 import org.bouncycastle.tls.CipherSuite;
 import org.bouncycastle.tls.DefaultTlsClient;
 import org.bouncycastle.tls.DefaultTlsCredentialedSigner;
-import org.bouncycastle.tls.HashAlgorithm;
 import org.bouncycastle.tls.NameType;
 import org.bouncycastle.tls.NamedGroup;
 import org.bouncycastle.tls.ProtocolVersion;
 import org.bouncycastle.tls.ServerName;
-import org.bouncycastle.tls.SignatureAlgorithm;
 import org.bouncycastle.tls.SignatureAndHashAlgorithm;
+import org.bouncycastle.tls.SignatureScheme;
 import org.bouncycastle.tls.TlsAuthentication;
 import org.bouncycastle.tls.TlsClientProtocol;
 import org.bouncycastle.tls.TlsCredentials;
 import org.bouncycastle.tls.TlsFatalAlert;
 import org.bouncycastle.tls.TlsServerCertificate;
+import org.bouncycastle.tls.crypto.CryptoHashAlgorithm;
 import org.bouncycastle.tls.crypto.TlsCertificate;
 import org.bouncycastle.tls.crypto.TlsCryptoParameters;
 import org.bouncycastle.tls.crypto.TlsSigner;
@@ -64,12 +69,12 @@ import org.bouncycastle.tls.crypto.impl.jcajce.JcaTlsCryptoProvider;
 
 /**
  * TUC_KON_110 „Kartenbasierte TLS-Verbindung aufbauen“ (TIP1-A_4720-03) to a Fachdienst, here the
- * UFS ([gemSpec_FM_VSDM] Tab_FM_VSDM_15): TLS 1.2 via the BC TLS API, because the client key
+ * UFS ([gemSpec_FM_VSDM] Tab_FM_VSDM_15): TLS 1.3 via the BC TLS API, because the client key
  * resides on the card and the card computes the signature in the handshake.
  *
  * <ul>
- *   <li>Step 2: ECC cipher suites only (ECDHE-ECDSA with AES-GCM), because LIANA only uses the ECC
- *       identity of the SM-B; curves brainpoolP256r1/P384r1 and P-256/P-384 (GS-A_4384-03)
+ *   <li>Step 2: AES-GCM cipher suites with ECDHE and ECDSA signatures, because LIANA only uses the
+ *       ECC identity of the SM-B; curves brainpoolP256r1/P384r1 and P-256/P-384 (GS-A_4384-03)
  *   <li>Step 2a: server certificate C.FD.TLS-S per TUC_KON_037 with {@code policyList =
  *       oid_fd_tls_s} against the Vertrauensraum (Vertrauensraum), without OCSP (LIANA has no TI
  *       connection); failed → 4156
@@ -197,6 +202,25 @@ public final class CardTls {
       return groups;
     }
 
+    /** TLS 1.3 has its own signature schemes for the Brainpool curves; BC does not offer them. */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected Vector<SignatureAndHashAlgorithm> getSupportedSignatureAlgorithms() {
+      Vector<SignatureAndHashAlgorithm> algorithms =
+          new Vector<>(super.getSupportedSignatureAlgorithms());
+      for (int scheme :
+          new int[] {
+            SignatureScheme.ecdsa_brainpoolP384r1tls13_sha384,
+            SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256
+          }) {
+        SignatureAndHashAlgorithm algorithm = SignatureScheme.getSignatureAndHashAlgorithm(scheme);
+        if (!algorithms.contains(algorithm)) {
+          algorithms.add(0, algorithm);
+        }
+      }
+      return algorithms;
+    }
+
     @Override
     protected Vector<ServerName> getSNIServerNames() {
       if (host.chars().allMatch(c -> Character.isDigit(c) || c == '.' || c == ':')) {
@@ -240,14 +264,19 @@ public final class CardTls {
         @Override
         public TlsCredentials getClientCredentials(CertificateRequest request) throws IOException {
           try {
-            TlsCertificate own = getCrypto().createCertificate(key.certificate());
+            byte[] der = key.certificate();
+            TlsCertificate own = getCrypto().createCertificate(der);
             SignatureAndHashAlgorithm algorithm =
-                SignatureAndHashAlgorithm.getInstance(
-                    HashAlgorithm.sha256, SignatureAlgorithm.ecdsa);
+                SignatureScheme.getSignatureAndHashAlgorithm(signatureScheme(der));
+            if (!request.getSupportedSignatureAlgorithms().contains(algorithm)) {
+              throw new IOException("Server akzeptiert " + algorithm + " nicht");
+            }
             return new DefaultTlsCredentialedSigner(
                 new TlsCryptoParameters(context),
                 new CardSigner(key, this::fail),
-                new Certificate(new TlsCertificate[] {own}),
+                new Certificate(
+                    request.getCertificateRequestContext(),
+                    new CertificateEntry[] {new CertificateEntry(own, null)}),
                 algorithm);
           } catch (IOException e) {
             throw fail(e);
@@ -268,7 +297,24 @@ public final class CardTls {
     }
   }
 
-  /** Signs the handshake hash on the card; TLS 1.2 with ECDSA passes SHA-256 over the messages. */
+  /** In TLS 1.3 the curve of the card's key decides the signature scheme. */
+  private static int signatureScheme(byte[] certificate) throws IOException {
+    SubjectPublicKeyInfo key =
+        org.bouncycastle.asn1.x509.Certificate.getInstance(certificate).getSubjectPublicKeyInfo();
+    ASN1Encodable curve = key.getAlgorithm().getParameters();
+    if (TeleTrusTObjectIdentifiers.brainpoolP256r1.equals(curve)) {
+      return SignatureScheme.ecdsa_brainpoolP256r1tls13_sha256;
+    }
+    if (SECObjectIdentifiers.secp256r1.equals(curve)) {
+      return SignatureScheme.ecdsa_secp256r1_sha256;
+    }
+    throw new IOException("Kurve " + curve + " der Karte nicht unterstützt");
+  }
+
+  /**
+   * Signs the handshake on the card; BC passes SHA-256 over the content of CertificateVerify (RFC
+   * 8446, 4.4.3).
+   */
   private record CardSigner(CardKey key, Function<IOException, TlsException> fail)
       implements TlsSigner {
 
@@ -276,8 +322,8 @@ public final class CardTls {
     public byte[] generateRawSignature(SignatureAndHashAlgorithm algorithm, byte[] hash)
         throws IOException {
       if (algorithm != null
-          && (algorithm.getHash() != HashAlgorithm.sha256
-              || algorithm.getSignature() != SignatureAlgorithm.ecdsa)) {
+          && (!SignatureScheme.isECDSA(SignatureScheme.from(algorithm))
+              || SignatureScheme.getCryptoHashAlgorithm(algorithm) != CryptoHashAlgorithm.sha256)) {
         throw fail.apply(
             new IOException("Signaturverfahren " + algorithm + " nicht auf der Karte"));
       }
