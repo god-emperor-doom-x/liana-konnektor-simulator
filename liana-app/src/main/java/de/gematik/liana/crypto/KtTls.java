@@ -49,7 +49,7 @@ import org.bouncycastle.jsse.BCSSLSocket;
 public final class KtTls {
 
   static final List<String> CIPHER_SUITES =
-      List.of("TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384");
+      List.of("TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
 
   private final SSLContext context;
 

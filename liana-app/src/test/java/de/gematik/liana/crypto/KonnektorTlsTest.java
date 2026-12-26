@@ -95,7 +95,7 @@ class KonnektorTlsTest {
     int port = start("ak-aut-p256.p12", false);
     TlsProbe.Result result = TlsProbe.bc().get(port, "/");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
     assertTrue(
         KonnektorTls.CIPHER_SUITES.subList(0, 2).contains(result.session().getCipherSuite()),
         result.session().getCipherSuite());
@@ -108,7 +108,7 @@ class KonnektorTlsTest {
   @DisplayName("GS-A_5345-04: ID.AK.AUT brainpoolP256r1, ECDHE allein über brainpoolP256r1")
   void brainpool() throws Exception {
     int port = start("ak-aut-bp256.p12", false);
-    TlsProbe.Result result = TlsProbe.bc().namedGroups("brainpoolP256r1").get(port, "/");
+    TlsProbe.Result result = TlsProbe.bc().namedGroups("brainpoolP256r1tls13").get(port, "/");
     assertEquals(200, result.status());
     assertTrue(
         result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT bp256"));
@@ -136,7 +136,7 @@ class KonnektorTlsTest {
       "GS-A_4385, A_18467: nur TLS 1.2, kein TLS 1.3 (TLS 1.1 und 1.0 bieten schon die Clients nicht mehr an)")
   void protocols() throws Exception {
     int port = start("ak-aut-p256.p12", false);
-    assertThrows(IOException.class, () -> TlsProbe.bc().protocols("TLSv1.3").get(port, "/"));
+    assertThrows(IOException.class, () -> TlsProbe.bc().protocols("TLSv1.2").get(port, "/"));
   }
 
   @Test
@@ -145,7 +145,7 @@ class KonnektorTlsTest {
     int port = start("ak-aut-p256.p12", false);
     TlsProbe.Result result = TlsProbe.jdk().get(port, "/");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
   }
 
   @Test

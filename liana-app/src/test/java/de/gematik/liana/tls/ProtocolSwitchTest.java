@@ -102,7 +102,7 @@ class ProtocolSwitchTest {
   @DisplayName(
       "TLS-Handshake (0x16) → interner HTTPS-Server; er sieht Adresse und Port des Clients (PROXY v1)")
   void https() throws Exception {
-    SSLContext context = SSLContext.getInstance("TLSv1.2", CryptoProviders.tls());
+    SSLContext context = SSLContext.getInstance("TLSv1.3", CryptoProviders.tls());
     context.init(null, new TrustManager[] {new TrustAll()}, null);
     try (Socket socket =
         context

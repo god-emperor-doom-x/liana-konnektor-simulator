@@ -65,19 +65,14 @@ import org.bouncycastle.jsse.BCSSLParameters;
  */
 public final class KonnektorTls {
 
-  static final String PROTOCOL = "TLSv1.2";
+  static final String PROTOCOL = "TLSv1.3";
 
   static final List<String> CIPHER_SUITES =
       List.of(
-          "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
-          "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
-          "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
-          "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
-          "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256",
-          "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384");
+          "TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384");
 
   static final String[] NAMED_GROUPS = {
-    "secp256r1", "secp384r1", "brainpoolP256r1", "brainpoolP384r1"
+    "secp256r1", "secp384r1", "brainpoolP256r1tls13", "brainpoolP384r1tls13"
   };
 
   static final String[] SIGNATURE_SCHEMES = {

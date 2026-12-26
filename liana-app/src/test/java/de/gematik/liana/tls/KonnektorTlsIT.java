@@ -71,11 +71,11 @@ class KonnektorTlsIT {
   void brainpoolMutualTls() throws Exception {
     TlsProbe.Result result =
         TlsProbe.bc()
-            .namedGroups("brainpoolP256r1")
+            .namedGroups("brainpoolP256r1tls13")
             .clientCertificate(Path.of("support/pki/clients/cs1-bp256.p12"))
             .get(TestPorts.TLS, "/connector.sds");
     assertEquals(200, result.status());
-    assertEquals("TLSv1.2", result.session().getProtocol());
+    assertEquals("TLSv1.3", result.session().getProtocol());
     assertTrue(
         result.serverCertificate().getSubjectX500Principal().getName().contains("ID.AK.AUT bp256"));
     assertThrows(IOException.class, () -> TlsProbe.bc().get(TestPorts.TLS, "/connector.sds"));
