@@ -39,6 +39,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLServerSocket;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 
@@ -80,7 +81,12 @@ final class CetpServer implements AutoCloseable {
       keys.init(store, identity.password());
       SSLContext context = SSLContext.getInstance(ClientTls.PROTOCOL, Bc.JSSE);
       context.init(keys.getKeyManagers(), null, new SecureRandom());
-      return new GroupsContext(context).getServerSocketFactory().createServerSocket();
+      SSLServerSocket socket =
+          (SSLServerSocket)
+              new GroupsContext(context).getServerSocketFactory().createServerSocket();
+      // BCJSSE enables TLS 1.2 as well in a "TLSv1.3" context
+      socket.setEnabledProtocols(new String[] {ClientTls.PROTOCOL});
+      return socket;
     } catch (GeneralSecurityException e) {
       throw new IOException("Ereignissenke: TLS-Identität nicht lesbar", e);
     }
