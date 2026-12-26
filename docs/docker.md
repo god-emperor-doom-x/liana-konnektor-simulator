@@ -162,10 +162,10 @@ curl -X PUT localhost:9090/admin/terminals/KT-02/slots/1 -H 'Content-Type: appli
 
 ## TLS
 
-LIANA serves the connector interface over HTTPS on port 8443, with the same services as on 8080. TLS follows
-gemSpec_Krypt: TLS 1.2 only, ECDHE-ECDSA and ECDHE-RSA with AES-GCM or AES-CBC, curves P-256, P-384,
-brainpoolP256r1 and brainpoolP384r1. The management port 9090 answers TLS with the same server identity, without
-client authentication.
+LIANA serves the connector interface over HTTPS on port 8443, with the same services as on 8080. LIANA accepts TLS
+1.3 only, with AES-GCM and the curves P-256, P-384, brainpoolP256r1 and brainpoolP384r1. This deviates from
+gemSpec_Krypt, which requires TLS 1.2; clients limited to TLS 1.2 cannot connect. The management port 9090 answers
+TLS with the same server identity, without client authentication.
 
 All certificates are test certificates (`TEST-ONLY`, `NOT-VALID`) issued by the LIANA test CA
 [`support/pki/server/komp-ca.pem`](../support/pki/server/komp-ca.pem). Clients that verify the server trust this CA;
