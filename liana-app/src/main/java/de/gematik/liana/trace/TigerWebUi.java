@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import javax.net.ssl.SSLParameters;
 
 /**
  * Reads the message list of the linked Tiger proxy through its WebUI (LIANA-195.03), so that the
@@ -51,7 +52,11 @@ public final class TigerWebUi {
   public TigerWebUi(URI proxy, Duration timeout) {
     this.webui = proxy.resolve("/webui/");
     this.timeout = timeout;
-    this.http = HttpClient.newBuilder().connectTimeout(timeout).build();
+    this.http =
+        HttpClient.newBuilder()
+            .connectTimeout(timeout)
+            .sslParameters(new SSLParameters(null, new String[] {"TLSv1.3"}))
+            .build();
   }
 
   /** The WebUI the requests go to ({@code <push-url>/webui/}). */
