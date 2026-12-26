@@ -32,6 +32,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.net.ssl.SSLParameters;
 
 /**
  * Sends messages as raw data to a Tiger proxy ({@code POST /traffic}, TrafficPushController,
@@ -85,7 +86,11 @@ public final class TrafficPush implements Traffic, AutoCloseable {
     this.target = proxy.resolve("/traffic");
     this.name = name;
     this.timeout = timeout;
-    this.http = HttpClient.newBuilder().connectTimeout(timeout).build();
+    this.http =
+        HttpClient.newBuilder()
+            .connectTimeout(timeout)
+            .sslParameters(new SSLParameters(null, new String[] {"TLSv1.3"}))
+            .build();
     this.queue =
         new ThreadPoolExecutor(
             1,
