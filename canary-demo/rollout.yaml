@@ -1,3 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: ciphershift-tls-canary-demo
+spec:
+  metrics:
+    - name: tls13-only
+      count: 3
+      initialDelay: 30s # Until the canary service reaches only the new version.
+      interval: 30s
+      failureLimit: 1
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 120
+            template:
+              spec:
+                restartPolicy: Never
+                securityContext:
+                  runAsNonRoot: true
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: verify-live
+                    image: "ciphershift:canary-test"
+                    args: ["verify-live", "-versions-only", "-address", "canary-demo-canary:8443"]
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop: ["ALL"]
+---
 # Temporary file for a CipherShift canary test. Nothing deploys it.
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
@@ -20,9 +52,12 @@ spec:
       canaryService: canary-demo-canary
       stableService: canary-demo
       steps:
-        - setWeight: 20
+        - setWeight: 10
+        - analysis: # Stops the release if the new version fails the TLS check.
+            templates:
+              - templateName: ciphershift-tls-canary-demo
         - pause: {duration: 20s}
-        - setWeight: 50
+        - setWeight: 40
         - pause: {}
 ---
 apiVersion: v1
