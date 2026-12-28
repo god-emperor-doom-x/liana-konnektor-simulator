@@ -66,7 +66,9 @@ import org.bouncycastle.jsse.BCSSLSocket;
 public class CryptoSelfTest {
 
   /** A_17124-03 no. 2: mandatory cipher suites for TLS with ECC. */
-  static final String[] TLS_CIPHER_SUITES = {"TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"};
+  static final String[] TLS_CIPHER_SUITES = {
+    "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+  };
 
   @SuppressWarnings("java:S2068") // in-memory keystore of the self-test, never stored
   private static final char[] KEYSTORE_PASSWORD = "selftest".toCharArray();
@@ -354,19 +356,19 @@ public class CryptoSelfTest {
     TrustManagerFactory tmf = TrustManagerFactory.getInstance("PKIX", CryptoProviders.tls());
     tmf.init(trustStore);
 
-    SSLContext context = SSLContext.getInstance("TLSv1.3", CryptoProviders.tls());
+    SSLContext context = SSLContext.getInstance("TLSv1.2", CryptoProviders.tls());
     context.init(kmf.getKeyManagers(), tmf.getTrustManagers(), new SecureRandom());
     return context;
   }
 
   private static void configure(SSLSocket socket) {
-    socket.setEnabledProtocols(new String[] {"TLSv1.3"});
+    socket.setEnabledProtocols(new String[] {"TLSv1.2"});
     socket.setEnabledCipherSuites(TLS_CIPHER_SUITES);
     // Groups are only available via the BCJSSE API; the JDK API only offers the global
     // jdk.tls.namedGroups.
     var bcSocket = (BCSSLSocket) socket;
     BCSSLParameters parameters = bcSocket.getParameters();
-    parameters.setNamedGroups(new String[] {"brainpoolP256r1tls13"});
+    parameters.setNamedGroups(new String[] {SelfTestPki.BRAINPOOL_P256R1});
     bcSocket.setParameters(parameters);
   }
 
