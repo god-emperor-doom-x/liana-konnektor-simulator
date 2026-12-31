@@ -8,6 +8,10 @@ resource "aws_db_subnet_group" "main" {
 }
 
 resource "aws_db_parameter_group" "pg16" {
+  parameter {
+    name  = "ssl_min_protocol_version"
+    value = "TLSv1.3"
+  }
   name   = "${local.name}-pg16"
   family = "postgres16"
 }
