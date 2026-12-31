@@ -135,6 +135,7 @@ resource "aws_lb_target_group_attachment" "internal_https_ips" {
 }
 
 resource "aws_lb_listener" "internal_amqps" {
+  ssl_policy = "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09"
   load_balancer_arn = aws_lb.publishingmq_lb_internal.arn
   port              = "5671"
   protocol          = "TLS"
