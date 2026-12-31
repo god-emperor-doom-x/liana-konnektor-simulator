@@ -482,7 +482,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
     name: 'web'
     properties: {
       ftpsState: 'Disabled'
-      minTlsVersion: '1.2'
+      minTlsVersion: '1.3'
       detailedErrorLoggingEnabled: true
       httpLoggingEnabled: true
       requestTracingEnabled: true
@@ -949,8 +949,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2024-01-01' =
       }
     ]
     sslPolicy: {
-      policyType: 'Predefined'
-      policyName: 'AppGwSslPolicy20170401S'
+      cipherSuites: []
+      policyType: 'CustomV2'
+      minProtocolVersion: 'TLSv1_3'
     }
     webApplicationFirewallConfiguration: {
       enabled: true
