@@ -1,0 +1,6 @@
+services:
+  partner-api:
+    image: example/partner-api
+    environment:
+      PARTNER_API_TLS_MIN: TLSv1.2
+      PARTNER_API_TOKEN_ALG: RS256
