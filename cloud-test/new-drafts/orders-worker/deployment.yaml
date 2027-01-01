@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: orders-worker
 data:
-  queue-tls-min: TLSv1.2
+  queue-tls-min: TLSv1.3
 ---
 apiVersion: apps/v1
 kind: Deployment
