@@ -63,8 +63,15 @@ resource customDomain 'Microsoft.Cdn/profiles/customDomains@2025-04-15' = {
   properties: {
     hostName: customDomainName
     tlsSettings: {
+      cipherSuiteSetType: 'Customized'
+      customizedCipherSuiteSet: {
+        cipherSuiteSetForTls13: [
+          'TLS_AES_256_GCM_SHA384'
+          'TLS_AES_128_GCM_SHA256'
+        ]
+      }
       certificateType: 'ManagedCertificate'
-      minimumTlsVersion: 'TLS12'
+      minimumTlsVersion: 'TLS13'
     }
   }
 }
