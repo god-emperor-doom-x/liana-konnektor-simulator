@@ -7,7 +7,7 @@ resource "azurerm_logic_app_standard" "billing" {
   storage_account_access_key = var.storage_key
 
   site_config {
-    min_tls_version = "1.2"
+    min_tls_version = "1.3"
   }
 }
 
