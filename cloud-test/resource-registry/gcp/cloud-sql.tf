@@ -13,6 +13,10 @@ resource "google_sql_database_instance" "postgres" {
   deletion_protection = var.environment == "prod"
 
   settings {
+    database_flags {
+      name  = "ssl_min_protocol_version"
+      value = "TLSv1.3"
+    }
     tier              = var.db_tier
     edition           = "ENTERPRISE"
     disk_size         = var.db_disk_size_gb
