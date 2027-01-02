@@ -100,7 +100,7 @@ resource "aws_lb_listener" "internal_https" {
   load_balancer_arn = aws_lb.publishingmq_lb_internal.arn
   port              = "443"
   protocol          = "TLS"
-  ssl_policy        = "ELBSecurityPolicy-TLS-1-2-2017-01"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-3-PQ-2025-09"
   certificate_arn   = data.aws_acm_certificate.internal_cert.arn
   tags              = { Description = "MQ admin web UI" }
 
