@@ -110,6 +110,10 @@ resource "aws_db_subnet_group" "keycloak" {
 
 # RDS Cluster Parameter Group
 resource "aws_rds_cluster_parameter_group" "keycloak" {
+  parameter {
+    name  = "tls_version"
+    value = "TLSv1.3"
+  }
   family      = "aurora-mysql8.0"
   name        = "keycloak-params"
   description = "Keycloak Aurora MySQL parameter group"
