@@ -60,6 +60,9 @@ resource "mongodbatlas_project" "default" {
 }
 
 resource "mongodbatlas_advanced_cluster" "default" {
+  advanced_configuration = {
+    minimum_enabled_tls_protocol = "TLS1_3"
+  }
   project_id             = mongodbatlas_project.default.id
   name                   = var.atlas_config.cluster_name
   cluster_type           = "REPLICASET"
