@@ -104,3 +104,10 @@ resource "azurerm_mysql_flexible_server" "default" {
 
   depends_on = [azurerm_private_dns_zone_virtual_network_link.default]
 }
+
+resource "azurerm_mysql_flexible_server_configuration" "default_tls13" {
+  name                = "tls_version"
+  resource_group_name = azurerm_mysql_flexible_server.default.resource_group_name
+  server_name         = azurerm_mysql_flexible_server.default.name
+  value               = "TLSv1.3"
+}
