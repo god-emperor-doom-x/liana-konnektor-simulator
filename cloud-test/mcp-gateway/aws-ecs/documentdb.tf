@@ -285,7 +285,7 @@ resource "aws_docdb_cluster_parameter_group" "registry" {
   # Enable TLS
   parameter {
     name  = "tls"
-    value = "enabled"
+    value = "tls1.3+"
   }
 
   # Audit logs - enabled for compliance and security monitoring
