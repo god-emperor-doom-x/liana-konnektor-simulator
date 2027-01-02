@@ -1345,12 +1345,9 @@ resource agw 'Microsoft.Network/applicationGateways@2025-07-01' = {
       tier: 'WAF_v2'
     }
     sslPolicy: {
-      policyType: 'Custom'
-      cipherSuites: [
-        'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384'
-        'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256'
-      ]
-      minProtocolVersion: 'TLSv1_2'
+      policyType: 'CustomV2'
+      cipherSuites: []
+      minProtocolVersion: 'TLSv1_3'
     }
     trustedRootCertificates: [
       {
