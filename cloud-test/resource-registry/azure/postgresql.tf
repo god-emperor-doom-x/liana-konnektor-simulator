@@ -38,6 +38,12 @@ resource "azurerm_postgresql_flexible_server" "main" {
   }
 }
 
+resource "azurerm_postgresql_flexible_server_configuration" "main_tls13" {
+  name      = "ssl_min_protocol_version"
+  server_id = azurerm_postgresql_flexible_server.main.id
+  value     = "TLSv1.3"
+}
+
 resource "azurerm_postgresql_flexible_server_database" "observal" {
   name      = "observal"
   server_id = azurerm_postgresql_flexible_server.main.id
